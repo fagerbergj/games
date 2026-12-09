@@ -6,17 +6,12 @@ function card(rank: number): Card {
 }
 
 describe("hiLoValue", () => {
-  test("2-6 are +1", () => {
-    for (let r = 2; r <= 6; r++) expect(hiLoValue(r)).toBe(1);
-  });
-  test("7-9 are 0", () => {
-    for (let r = 7; r <= 9; r++) expect(hiLoValue(r)).toBe(0);
-  });
-  test("10/J/Q/K are -1", () => {
-    for (let r = 10; r <= 13; r++) expect(hiLoValue(r)).toBe(-1);
-  });
-  test("Ace is -1", () => {
-    expect(hiLoValue(1)).toBe(-1);
+  test.each<[string, number[], number]>([
+    ["2-6 are +1", [2, 3, 4, 5, 6], 1],
+    ["7-9 are 0", [7, 8, 9], 0],
+    ["10/J/Q/K and Ace are -1", [10, 11, 12, 13, 1], -1],
+  ])("%s", (_, ranks, expected) => {
+    for (const r of ranks) expect(hiLoValue(r)).toBe(expected);
   });
 });
 
@@ -33,24 +28,13 @@ describe("rankLabel", () => {
 });
 
 describe("runningCount — known sequence", () => {
-  test("a mixed sequence sums Hi-Lo tags in order", () => {
-    // 2,3,4,5,6 = +5; 7,8,9 = 0; 10,J,Q,K,A = -5 → net 0
-    const seq = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 1].map(card);
-    expect(runningCount(seq)).toBe(0);
-  });
-
-  test("all low cards push the count positive", () => {
-    const seq = [2, 3, 4, 5, 6].map(card);
-    expect(runningCount(seq)).toBe(5);
-  });
-
-  test("all tens/aces push the count negative", () => {
-    const seq = [10, 11, 12, 13, 1].map(card);
-    expect(runningCount(seq)).toBe(-5);
-  });
-
-  test("empty sequence is 0", () => {
-    expect(runningCount([])).toBe(0);
+  test.each<[string, number[], number]>([
+    ["a mixed sequence sums Hi-Lo tags in order", [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 1], 0],
+    ["all low cards push the count positive", [2, 3, 4, 5, 6], 5],
+    ["all tens/aces push the count negative", [10, 11, 12, 13, 1], -5],
+    ["empty sequence is 0", [], 0],
+  ])("%s", (_, ranks, expected) => {
+    expect(runningCount(ranks.map(card))).toBe(expected);
   });
 
   test("accumulates incrementally the same as computing it all at once", () => {
@@ -61,38 +45,26 @@ describe("runningCount — known sequence", () => {
 });
 
 describe("decksRemaining", () => {
-  test("full 6-deck shoe", () => {
-    expect(decksRemaining(6 * 52)).toBe(6);
-  });
-  test("half a deck left", () => {
-    expect(decksRemaining(26)).toBe(0.5);
-  });
-  test("floors at 0.5 decks even when the shoe is nearly empty", () => {
-    expect(decksRemaining(5)).toBe(0.5);
-    expect(decksRemaining(0)).toBe(0.5);
+  test.each<[string, number, number]>([
+    ["full 6-deck shoe", 6 * 52, 6],
+    ["half a deck left", 26, 0.5],
+    ["floors at 0.5 decks when nearly empty", 5, 0.5],
+    ["floors at 0.5 decks when empty", 0, 0.5],
+  ])("%s", (_, remaining, expected) => {
+    expect(decksRemaining(remaining)).toBe(expected);
   });
 });
 
 describe("trueCount", () => {
-  test("running +6 over 3.0 decks remaining ≈ +2.0", () => {
-    expect(trueCount(6, 3)).toBe(2);
-  });
-  test("rounds to the nearest half", () => {
-    // 5 / 3 = 1.666... → rounds to 1.5
-    expect(trueCount(5, 3)).toBe(1.5);
-  });
-  test("rounds a value nearer the next half up", () => {
-    // 7 / 4 = 1.75 → rounds to 2.0
-    expect(trueCount(7, 4)).toBe(2);
-  });
-  test("negative running count produces a negative true count", () => {
-    expect(trueCount(-8, 4)).toBe(-2);
-  });
-  test("zero running count is neutral regardless of decks remaining", () => {
-    expect(trueCount(0, 2)).toBe(0);
-  });
-  test("clamps the divisor at 0.5 decks near shoe exhaustion", () => {
-    expect(trueCount(1, 0.1)).toBe(2); // 1 / 0.5, not 1 / 0.1
+  test.each<[string, number, number, number]>([
+    ["running +6 over 3.0 decks remaining ≈ +2.0", 6, 3, 2],
+    ["rounds to the nearest half (5 / 3 = 1.666… → 1.5)", 5, 3, 1.5],
+    ["rounds a value nearer the next half up (7 / 4 = 1.75 → 2.0)", 7, 4, 2],
+    ["negative running count produces a negative true count", -8, 4, -2],
+    ["zero running count is neutral regardless of decks remaining", 0, 2, 0],
+    ["clamps the divisor at 0.5 decks near shoe exhaustion", 1, 0.1, 2],
+  ])("%s", (_, running, decks, expected) => {
+    expect(trueCount(running, decks)).toBe(expected);
   });
 });
 

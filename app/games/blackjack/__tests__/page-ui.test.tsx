@@ -266,26 +266,24 @@ describe("hole card reads as a card, face down (dealer draw legibility)", () => 
 });
 
 describe("one persistent table across every phase", () => {
-  test("the felt table and bankroll are present at betting", () => {
-    render(<GamePage />);
-    expect(screen.getByTestId("felt-table")).toBeInTheDocument();
-    expect(screen.getByTestId("bankroll-amount")).toHaveTextContent("$500");
-  });
-
-  test("the same table is present through playerTurns, dealerTurn and result", () => {
+  test("the same table and bankroll persist through betting, playerTurns, dealerTurn and result", () => {
     setDeck([8, 4, 7, 5, 9]);
     render(<GamePage />);
+    const table = screen.getByTestId("felt-table");
+    expect(table).toBeInTheDocument();
+    expect(screen.getByTestId("bankroll-amount")).toHaveTextContent("$500");
+
     placeBetViaChips(50);
     flush();
-    expect(screen.getByTestId("felt-table")).toBeInTheDocument();
+    expect(screen.getByTestId("felt-table")).toBe(table);
     expect(screen.getByTestId("dealer-zone")).toBeInTheDocument();
     expect(screen.getByTestId("player-zone")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Stand" }));
-    expect(screen.getByTestId("felt-table")).toBeInTheDocument();
+    expect(screen.getByTestId("felt-table")).toBe(table);
 
     flush();
-    expect(screen.getByTestId("felt-table")).toBeInTheDocument();
+    expect(screen.getByTestId("felt-table")).toBe(table);
     expect(screen.getByTestId("dealer-zone")).toBeInTheDocument();
     expect(screen.getByTestId("player-zone")).toBeInTheDocument();
   });

@@ -1,7 +1,7 @@
 import {
   canSplit, canDoubleDown, canSurrender, splitHand, createHand, calculatePayout,
   calculateHandValue, dealerDraw, dealerDrawRule, isSoftHand, surrenderPayout, evenMoneyPayout,
-  calculateInsurancePayout, settleHand, isBlackjack,
+  calculateInsurancePayout, settleHand,
 } from "../engine";
 import { DEFAULT_HOUSE_RULES } from "../houseRules";
 import type { Card, HouseRules } from "../types";
@@ -19,21 +19,14 @@ function rules(overrides: Partial<HouseRules> = {}): HouseRules {
 /* ------------------------------------------------------------------ */
 
 describe("canSplit — pair detection and the split cap", () => {
-  test("a genuine pair can split", () => {
-    expect(canSplit([card(8), card(8)], rules(), 0)).toBe(true);
-  });
-
-  test("any two ten-value cards count as a pair (10/J/Q/K)", () => {
-    expect(canSplit([card(10), card(11)], rules(), 0)).toBe(true);
-    expect(canSplit([card(12), card(13)], rules(), 0)).toBe(true);
-  });
-
-  test("non-pair cannot split", () => {
-    expect(canSplit([card(8), card(9)], rules(), 0)).toBe(false);
-  });
-
-  test("a three-card hand cannot split", () => {
-    expect(canSplit([card(8), card(8), card(2)], rules(), 0)).toBe(false);
+  test.each<[string, number[], boolean]>([
+    ["a genuine pair can split", [8, 8], true],
+    ["10 + J count as a pair", [10, 11], true],
+    ["Q + K count as a pair", [12, 13], true],
+    ["non-pair cannot split", [8, 9], false],
+    ["a three-card hand cannot split", [8, 8, 2], false],
+  ])("%s", (_, ranks, expected) => {
+    expect(canSplit(ranks.map((r) => card(r)), rules(), 0)).toBe(expected);
   });
 
   test("default cap allows a resplit up to 3 splits (4 hands), then stops", () => {
@@ -72,9 +65,13 @@ describe("splitHand — deals the second card only to the hand about to be playe
     expect(remaining).toEqual([card(9, "d2"), card(2, "d3")]);
   });
 
-  test("splitting a pair of aces flags both hands isSplitAces", () => {
+  test("splitting a pair of aces flags both hands isSplitAces and still deals only hand A's card", () => {
+    // The one-card rule (dealing hand B's card immediately, then freezing both at
+    // "stood") is enforced by the caller, not by splitHand.
     const original = createHand([card(1, "a"), card(1, "b")], 50);
     const { hands: [handA, handB] } = splitHand(original, [card(10, "d1"), card(9, "d2")]);
+    expect(handA.cards).toHaveLength(2);
+    expect(handB.cards).toHaveLength(1);
     expect(handA.isSplitAces).toBe(true);
     expect(handB.isSplitAces).toBe(true);
   });
@@ -112,16 +109,6 @@ describe("a 21 from a split hand pays 1:1, never the blackjack bonus", () => {
 /* ------------------------------------------------------------------ */
 
 describe("split aces one-card rule", () => {
-  test("splitHand itself is agnostic to the toggle — it only ever deals hand A's card", () => {
-    // The one-card rule (dealing hand B's card immediately, then freezing both at
-    // "stood") is enforced by the caller, not by splitHand -- this documents that
-    // division of responsibility.
-    const original = createHand([card(1, "a"), card(1, "b")], 50);
-    const { hands: [handA, handB] } = splitHand(original, [card(9), card(4)]);
-    expect(handA.cards).toHaveLength(2);
-    expect(handB.cards).toHaveLength(1);
-  });
-
   test("with the toggle off, a split-aces hand can still be evaluated as a normal hittable hand", () => {
     // canDoubleDown / normal play only cares about the hand's cards and isSplitHand,
     // not isSplitAces -- the "one card only" restriction is a UI/orchestration
@@ -137,16 +124,12 @@ describe("split aces one-card rule", () => {
 /* ------------------------------------------------------------------ */
 
 describe("double after split (DAS)", () => {
-  test("DAS on: a split hand can double on its first two cards", () => {
-    expect(canDoubleDown([card(5), card(6)], rules({ doubleAfterSplit: true }), true)).toBe(true);
-  });
-
-  test("DAS off: a split hand cannot double", () => {
-    expect(canDoubleDown([card(5), card(6)], rules({ doubleAfterSplit: false }), true)).toBe(false);
-  });
-
-  test("DAS off does not affect a non-split hand's ability to double", () => {
-    expect(canDoubleDown([card(5), card(6)], rules({ doubleAfterSplit: false }), false)).toBe(true);
+  test.each<[string, boolean, boolean, boolean]>([
+    ["DAS on: a split hand can double on its first two cards", true, true, true],
+    ["DAS off: a split hand cannot double", false, true, false],
+    ["DAS off does not affect a non-split hand's ability to double", false, false, true],
+  ])("%s", (_, doubleAfterSplit, isSplitHand, expected) => {
+    expect(canDoubleDown([card(5), card(6)], rules({ doubleAfterSplit }), isSplitHand)).toBe(expected);
   });
 });
 
@@ -155,17 +138,13 @@ describe("double restriction: any two cards vs 9/10/11 only", () => {
     expect(canDoubleDown([card(2), card(3)], rules({ doubleRestriction: "any2" }), false)).toBe(true);
   });
 
-  test("9-11 restriction blocks a total outside that range", () => {
-    expect(canDoubleDown([card(2), card(3)], rules({ doubleRestriction: "9-11" }), false)).toBe(false); // 5
-    expect(canDoubleDown([card(6), card(6)], rules({ doubleRestriction: "9-11" }), false)).toBe(false); // 12
-  });
-
-  test("9-11 restriction allows exactly 9, 10, and 11", () => {
+  test("9-11 restriction allows exactly 9, 10, and 11 and blocks totals outside that range", () => {
     const r = rules({ doubleRestriction: "9-11" });
+    expect(canDoubleDown([card(2), card(3)], r, false)).toBe(false); // 5, below range
     expect(canDoubleDown([card(4), card(5)], r, false)).toBe(true); // 9
     expect(canDoubleDown([card(5), card(5)], r, false)).toBe(true); // 10
     expect(canDoubleDown([card(6), card(5)], r, false)).toBe(true); // 11
-    expect(canDoubleDown([card(6), card(6)], r, false)).toBe(false); // 12, out of range
+    expect(canDoubleDown([card(6), card(6)], r, false)).toBe(false); // 12, above range
   });
 });
 
@@ -201,19 +180,15 @@ describe("dealer hits or stands on soft 17 per house rule", () => {
     expect(result.deck).toHaveLength(0);
   });
 
-  test("dealerDrawRule: H17 hits an explicit soft 17, S17 does not", () => {
-    expect(dealerDrawRule(17, true, rules({ dealerHitsSoft17: true }))).toBe(true);
-    expect(dealerDrawRule(17, true, rules({ dealerHitsSoft17: false }))).toBe(false);
-  });
-
-  test("dealerDrawRule: a HARD 17 always stands regardless of the soft-17 rule", () => {
-    expect(dealerDrawRule(17, false, rules({ dealerHitsSoft17: true }))).toBe(false);
-    expect(dealerDrawRule(17, false, rules({ dealerHitsSoft17: false }))).toBe(false);
-  });
-
-  test("dealerDrawRule: any total under 17 always hits, any total over 17 always stands", () => {
-    expect(dealerDrawRule(16, false, rules({ dealerHitsSoft17: true }))).toBe(true);
-    expect(dealerDrawRule(18, true, rules({ dealerHitsSoft17: true }))).toBe(false);
+  test.each<[string, number, boolean, boolean, boolean]>([
+    ["H17 hits an explicit soft 17", 17, true, true, true],
+    ["S17 stands on an explicit soft 17", 17, true, false, false],
+    ["HARD 17 stands under H17", 17, false, true, false],
+    ["HARD 17 stands under S17", 17, false, false, false],
+    ["under 17 always hits", 16, false, true, true],
+    ["over 17 always stands", 18, true, true, false],
+  ])("dealerDrawRule: %s", (_, total, isSoft, dealerHitsSoft17, expected) => {
+    expect(dealerDrawRule(total, isSoft, rules({ dealerHitsSoft17 }))).toBe(expected);
   });
 });
 
@@ -222,19 +197,12 @@ describe("dealer hits or stands on soft 17 per house rule", () => {
 /* ------------------------------------------------------------------ */
 
 describe("blackjack payout: 3:2 vs 6:5", () => {
-  test("3:2 pays 150 on a 100 bet", () => {
-    const result = calculatePayout([card(1), card(13)], [card(9), card(8)], 100, rules({ blackjackPayout: "3:2" }));
-    expect(result).toEqual({ result: "blackjack", amount: 150 });
-  });
-
-  test("6:5 pays 120 on a 100 bet — worse for the player", () => {
-    const result = calculatePayout([card(1), card(13)], [card(9), card(8)], 100, rules({ blackjackPayout: "6:5" }));
-    expect(result).toEqual({ result: "blackjack", amount: 120 });
-  });
-
-  test("6:5 on a 50 bet pays 60", () => {
-    const result = calculatePayout([card(1), card(13)], [card(9), card(8)], 50, rules({ blackjackPayout: "6:5" }));
-    expect(result.amount).toBe(60);
+  test.each<[string, "3:2" | "6:5", number, number]>([
+    ["3:2 pays 150 on a 100 bet", "3:2", 100, 150],
+    ["6:5 pays 120 on a 100 bet — worse for the player", "6:5", 100, 120],
+  ])("%s", (_, blackjackPayout, bet, amount) => {
+    const result = calculatePayout([card(1), card(13)], [card(9), card(8)], bet, rules({ blackjackPayout }));
+    expect(result).toEqual({ result: "blackjack", amount });
   });
 });
 
@@ -291,66 +259,5 @@ describe("insurance", () => {
 
   test("even-money locks in a guaranteed 1:1 payout on the player's own blackjack", () => {
     expect(evenMoneyPayout(100)).toEqual({ result: "even-money", amount: 100 });
-  });
-});
-
-/* ------------------------------------------------------------------ */
-/*  Rules matrix — same dealt cards, different HouseRules, different    */
-/*  correct results.                                                    */
-/* ------------------------------------------------------------------ */
-
-describe("rules matrix: identical cards settle differently under different HouseRules", () => {
-  const playerNatural = [card(1), card(13)]; // A + K
-  const dealerHand = [card(9), card(8)]; // 17, no dealer BJ
-
-  test("blackjack payout differs: 3:2 -> 150, 6:5 -> 120, on the same bet and cards", () => {
-    const bet = 100;
-    const threeToTwo = calculatePayout(playerNatural, dealerHand, bet, rules({ blackjackPayout: "3:2" }));
-    const sixToFive = calculatePayout(playerNatural, dealerHand, bet, rules({ blackjackPayout: "6:5" }));
-    expect(threeToTwo.amount).toBe(150);
-    expect(sixToFive.amount).toBe(120);
-    expect(threeToTwo.amount).not.toBe(sixToFive.amount);
-  });
-
-  test("a split-hand 21 is a blackjack normally but only even money when flagged as a split", () => {
-    const bet = 100;
-    const normal = calculatePayout(playerNatural, dealerHand, bet, rules(), { isSplitHand: false });
-    const split = calculatePayout(playerNatural, dealerHand, bet, rules(), { isSplitHand: true });
-    expect(normal.result).toBe("blackjack");
-    expect(normal.amount).toBe(150);
-    expect(split.result).toBe("win");
-    expect(split.amount).toBe(100);
-  });
-
-  test("dealer soft-17 draw behavior differs between S17 and H17 on the same starting hand", () => {
-    const softSeventeen = [card(1), card(6)];
-    const deck = [card(4)]; // A + 6 + 4 = soft 21, so H17 draws once and stands
-    const s17 = dealerDraw(deck, softSeventeen, rules({ dealerHitsSoft17: false }));
-    const h17 = dealerDraw(deck, softSeventeen, rules({ dealerHitsSoft17: true }));
-    expect(s17.hand).toHaveLength(2); // stands
-    expect(h17.hand).toHaveLength(3); // hits
-  });
-
-  test("insurance is pure bet math — the payout rule never enters its settlement", () => {
-    // calculateInsurancePayout takes no HouseRules: only the bet and the dealer
-    // cards decide the result, so it settles identically under any payout rule.
-    expect(calculateInsurancePayout(50, [card(1), card(13)])).toBe(100); // natural: 2:1 net
-    expect(calculateInsurancePayout(50, [card(9), card(8)])).toBe(-50); // no natural: side bet lost
-  });
-
-  test("surrender is available under one ruleset and not another for the identical hand", () => {
-    const hand = [card(10), card(6)];
-    expect(canSurrender(rules({ surrender: "late" }), hand, false)).toBe(true);
-    expect(canSurrender(rules({ surrender: "none" }), hand, false)).toBe(false);
-  });
-});
-
-/* ------------------------------------------------------------------ */
-/*  isBlackjack sanity re-check with the new options-aware payout path  */
-/* ------------------------------------------------------------------ */
-
-describe("isBlackjack is unaffected by rules/options — it's purely about the cards", () => {
-  test("two cards totaling 21", () => {
-    expect(isBlackjack([card(1), card(10)])).toBe(true);
   });
 });

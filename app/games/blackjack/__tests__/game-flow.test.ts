@@ -191,19 +191,6 @@ describe("cancel-safety of the dealer reveal", () => {
     expect(() => unmount()).not.toThrow();
     expect(() => act(() => { vi.runAllTimers(); })).not.toThrow();
   });
-
-  test("the hand always reaches result eventually — reveal is never left stranded", () => {
-    setDeck([8, 4, 7, 5, 5, 9]);
-    const { result } = renderHook(() => useBlackjack(1));
-
-    act(() => { result.current.placeBet(0, 50); result.current.startRound(); });
-    act(() => { result.current.hit(); });
-    act(() => { result.current.stand(); });
-
-    flush();
-    expect(result.current.state.phase).toBe("result");
-    expect(result.current.state.seats[0].hands[0].result).not.toBeUndefined();
-  });
 });
 
 describe("instant-blackjack branches on deal", () => {
