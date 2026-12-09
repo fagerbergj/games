@@ -64,22 +64,7 @@ describe("split mechanics via the hook", () => {
     expect(seat.hands[1].cards.map(c => c.rank)).toEqual([8, 5]);
   });
 
-  test("re-splitting up to the default cap of 3 splits produces 4 hands", () => {
-    // Every draw after a split hand's first card keeps producing another 8, forcing a resplit,
-    // until the last draw (7) breaks the pair and the hand stands pat.
-    setDeck([8, 8, 2, 3, 8, 8, 8, 7]);
-    const { result } = renderHook(() => useBlackjack(1));
-
-    act(() => { result.current.placeBet(0, 25); result.current.startRound(); });
-    act(() => { result.current.split(); }); // 1 split -> 2 hands: [8,8] [8,8]
-    act(() => { result.current.split(); }); // acts on hand 0 (still [8,8]) -> [8,8] [8,7] hand2
-    act(() => { result.current.split(); }); // acts on hand 0 again -> cap reached at 4 hands
-
-    const seat = result.current.state.seats[0];
-    expect(seat.hands).toHaveLength(4);
-  });
-
-  test("the split cap (default 3) is enforced — a 4th split attempt is rejected", () => {
+  test("the split cap (default 3) is enforced — re-splitting produces 4 hands and a 4th split attempt is rejected", () => {
     // Every split keeps drawing an 8 into the hand being acted on, so it stays a
     // splittable pair right up to the cap -- isolates "cap reached" from "not a pair".
     setDeck([8, 8, 2, 3, 8, 8, 8]);
@@ -147,24 +132,17 @@ describe("split mechanics via the hook", () => {
     expect(seat.hands[1].result).toEqual({ result: "loss", amount: -50 });
   });
 
-  test("double after split honored when DAS is on", () => {
+  test.each<[string, boolean]>([
+    ["honored when DAS is on", true],
+    ["blocked when DAS is off", false],
+  ])("double after split %s", (_, doubleAfterSplit) => {
     setDeck([8, 8, 2, 3, 3, 10]);
     const { result } = renderHook(() => useBlackjack(1));
-    act(() => { result.current.setHouseRules({ ...getHouseRules(), doubleAfterSplit: true }); });
+    act(() => { result.current.setHouseRules({ ...getHouseRules(), doubleAfterSplit }); });
 
     act(() => { result.current.placeBet(0, 50); result.current.startRound(); });
     act(() => { result.current.split(); });
-    expect(result.current.actions?.canDouble).toBe(true);
-  });
-
-  test("double after split blocked when DAS is off", () => {
-    setDeck([8, 8, 2, 3, 3, 10]);
-    const { result } = renderHook(() => useBlackjack(1));
-    act(() => { result.current.setHouseRules({ ...getHouseRules(), doubleAfterSplit: false }); });
-
-    act(() => { result.current.placeBet(0, 50); result.current.startRound(); });
-    act(() => { result.current.split(); });
-    expect(result.current.actions?.canDouble).toBe(false);
+    expect(result.current.actions?.canDouble).toBe(doubleAfterSplit);
   });
 });
 
@@ -232,6 +210,7 @@ describe("multi-seat: independent bets, turns, and settlement", () => {
     // dealerUp=7 dealerHole=9=16(dealer must hit); dealer draws 3 -> 19.
     setDeck([10, 6, 9, 9, 1, 13, 7, 9, 3]);
     const { result } = renderHook(() => useBlackjack(3));
+    const [seat0Start, seat1Start, seat2Start] = result.current.state.seats.map((s) => s.bankroll);
 
     act(() => {
       result.current.placeBet(0, 50);
@@ -254,35 +233,12 @@ describe("multi-seat: independent bets, turns, and settlement", () => {
     expect(result.current.state.phase).toBe("result");
 
     // Dealer final total is 19 (16 + 3): seat0 (16) loses, seat1 (18) loses, seat2 (natural 21) wins big.
-    expect(seat0.hands[0].result?.result).toBe("loss");
-    expect(seat0.hands[0].result?.amount).toBe(-50);
-    expect(seat1.hands[0].result?.result).toBe("loss");
-    expect(seat1.hands[0].result?.amount).toBe(-100);
-    expect(seat2.hands[0].result?.result).toBe("blackjack");
-    expect(seat2.hands[0].result?.amount).toBe(37.5); // exact half-dollar payout, no rounding
-  });
-
-  test("each seat's bankroll updates only by its own hand's result", () => {
-    // seat0 [10,9]=19, seat1 [8,8]=16, dealer 7+9=16 hits 5 -> 21: both seats lose.
-    setDeck([10, 9, 8, 8, 7, 9, 5]);
-    const { result } = renderHook(() => useBlackjack(2));
-    const seat0Start = result.current.state.seats[0].bankroll;
-    const seat1Start = result.current.state.seats[1].bankroll;
-
-    act(() => {
-      result.current.placeBet(0, 50);
-      result.current.placeBet(1, 50);
-      result.current.startRound();
-    });
-    act(() => { result.current.stand(); });
-    act(() => { result.current.stand(); });
-    flush();
-
-    const [seat0, seat1] = result.current.state.seats;
     expect(seat0.hands[0].result).toEqual({ result: "loss", amount: -50 });
-    expect(seat1.hands[0].result).toEqual({ result: "loss", amount: -50 });
+    expect(seat1.hands[0].result).toEqual({ result: "loss", amount: -100 });
+    expect(seat2.hands[0].result).toEqual({ result: "blackjack", amount: 37.5 }); // exact half-dollar payout
     expect(seat0.bankroll).toBe(seat0Start - 50);
-    expect(seat1.bankroll).toBe(seat1Start - 50);
+    expect(seat1.bankroll).toBe(seat1Start - 100);
+    expect(seat2.bankroll).toBe(seat2Start + 37.5);
   });
 
   test("seat count can be configured from 1 to 5 before betting starts", () => {

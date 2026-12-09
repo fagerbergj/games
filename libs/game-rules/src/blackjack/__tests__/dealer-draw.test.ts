@@ -14,9 +14,6 @@ function card(rank: number): Card {
 /* ------------------------------------------------------------------ */
 
 describe("dealerDrawRule", () => {
-  test("hard 16 → must draw", () => { expect(dealerDrawRule(16)).toBe(true); });
-  test("hard 17 → stand",       () => { expect(dealerDrawRule(17)).toBe(false); });
-  test("soft 17 → stand",      () => { expect(dealerDrawRule(17)).toBe(false); });
   test("any value ≥ 17 → stand", () => { for (let v = 17; v <= 26; v++) expect(dealerDrawRule(v)).toBe(false); });
   test("any value ≤ 16 → draw",  () => { for (let v = 0; v <= 16; v++) expect(dealerDrawRule(v)).toBe(true); });
 });
@@ -32,60 +29,18 @@ describe("dealerDraw", () => {
 
     const result = dealerDraw(deck, [...hand]);
     expect(result.hand).toHaveLength(2);
-    expect(result.hand[0].rank + result.hand[1].rank).toBe(17);
+    expect(calculateHandValue(result.hand)).toBe(17);
     expect(result.deck).toEqual(deck);
   });
 
-  test("hits to stand — draws once then stops", () => {
-    // Hand: [5, 6] = 11 → dealer must draw. Deck starts with [10]. Draws 10 → 21.
-    const hand = [card(5), card(6)];
-    const deck = [card(10), card(3)];
-
-    const result = dealerDraw(deck, [...hand]);
-    expect(result.hand).toHaveLength(3);
-    // Value should be 21 (5+6+10)
-    let value = 0;
-    for (const c of result.hand) { if (c.rank >= 11) value += 10; else value += c.rank; }
-    expect(value).toBe(21);
-  });
-
-  test("multi-draw bust — draws until stands or busts", () => {
-    // Hand: [8, 5] = 13 → draw. Deck: [7, 10]. After drawing 7 → 20, stands.
-    const hand   = [card(8), card(5)];       // 13
-    const deck   = [card(7), card(10), card(6)];
-
-    const result = dealerDraw(deck, [...hand]);
-    expect(result.hand).toHaveLength(3);
-    // Value should be 20 (8+5+7)
-    let value = 0;
-    for (const c of result.hand) { if (c.rank >= 11) value += 10; else value += c.rank; }
-    expect(value).toBe(20);
-  });
-
-  test("multi-draw sequence — draws three cards before standing", () => {
-    // Hand: [4, 5] = 9. Deck: [8, 7, 6]. After drawing: 17 → stands (17 ≥ 17).
-    const hand   = [card(4), card(5)];       // 9
-    const deck   = [card(8), card(7), card(6)];
-
-    const result = dealerDraw(deck, [...hand]);
-    expect(result.hand).toHaveLength(3);
-    // Value should be 17 (4+5+8)
-    let value = 0;
-    for (const c of result.hand) { if (c.rank >= 11) value += 10; else value += c.rank; }
-    expect(value).toBe(17);
-  });
-
-  test("dealer bust — draws until >21", () => {
-    // Constructed: [8, 6] = 14 → draw 9 → 23 (bust)
-    const hand   = [card(8), card(6)];       // 14 → draw
-    const deck   = [card(9)];                // draws 9 → 23 (bust)
-
-    const result = dealerDraw(deck, [...hand]);
-    expect(result.hand).toHaveLength(3);
-    // Value should be 23 (8+6+9), which is a bust.
-    let value = 0;
-    for (const c of result.hand) { if (c.rank >= 11) value += 10; else value += c.rank; }
-    expect(value).toBe(23);
+  test.each<[string, number[], number[], number]>([
+    ["hits to 17 boundary and stands", [4, 5], [8, 7, 6], 17],
+    ["hits to 21 and stands", [5, 6], [10, 3], 21],
+    ["draws into a bust (>21)", [8, 6], [9], 23],
+  ])("%s", (_, handRanks, deckRanks, expectedValue) => {
+    const result = dealerDraw(deckRanks.map(card), handRanks.map(card));
+    expect(result.hand).toHaveLength(handRanks.length + 1);
+    expect(calculateHandValue(result.hand)).toBe(expectedValue);
   });
 
   test("returns new arrays, does not mutate input", () => {
@@ -125,19 +80,6 @@ describe("dealerDraw", () => {
     const ids = drawnFromDeck.map(c => c.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(result.deck.length + drawnFromDeck.length).toBe(originalLength);
-  });
-
-  test("multi-draw sequence never repeats a card and the deck shrinks by exactly the cards drawn", () => {
-    const hand = [card(2), card(2)]; // 4
-    const deck = [card(2), card(3), card(4), card(5), card(10)].map((c, i) => ({ ...c, id: `seq-${i}` }));
-    const originalLength = deck.length;
-
-    const result = dealerDraw(deck, [...hand]);
-    const drawnFromDeck = result.hand.slice(hand.length);
-    const ids = drawnFromDeck.map(c => c.id);
-
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(result.deck.length + drawnFromDeck.length).toBe(originalLength);
-    expect(calculateHandValue(result.hand)).toBeGreaterThanOrEqual(17);
+    expect(calculateHandValue(result.hand)).toBe(17);
   });
 });

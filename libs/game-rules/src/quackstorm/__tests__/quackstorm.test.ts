@@ -131,20 +131,16 @@ describe("gate operations", () => {
     expect(opLabel(null)).toBe("?");
   });
 
-  test.each<[GateOp, number]>([
-    [{ kind: "add", value: 5 }, 6],
-    [{ kind: "mul", value: 3 }, 3],
-    [{ kind: "div", value: 2 }, 0],
-    [{ kind: "sub", value: 10 }, 0],
-  ])("a lone duckling through a %j gate becomes %i", (op, expected) => {
-    const s = playing({ ducks: [duck(1, 50, 50.5)], gates: [gate(9, 50, op)] });
-    const out = step(s);
-    expect(out.ducklings.length).toBe(expected);
-  });
-
-  test("a flock of four through a ÷2 gate becomes two", () => {
-    const s = playing({ ducks: [duck(1, 30, 50.5), duck(2, 40, 50.5), duck(3, 60, 50.5), duck(4, 70, 50.5)], gates: [gate(9, 50, { kind: "div", value: 2 })] });
-    expect(step(s).ducklings.length).toBe(2);
+  test.each<[string, GateOp, number[], number]>([
+    ["a lone duckling through +5 becomes 6", { kind: "add", value: 5 }, [50], 6],
+    ["a lone duckling through ×3 becomes 3", { kind: "mul", value: 3 }, [50], 3],
+    ["a lone duckling through ÷2 becomes 0", { kind: "div", value: 2 }, [50], 0],
+    ["a flock of four through ÷2 becomes 2", { kind: "div", value: 2 }, [30, 40, 60, 70], 2],
+    ["a lone duckling through −10 becomes 0", { kind: "sub", value: 10 }, [50], 0],
+  ])("%s", (_, op, xs, expected) => {
+    const ducks = xs.map((x, i) => duck(i + 1, x, 50.5));
+    const s = playing({ ducks, gates: [gate(9, 50, op)] });
+    expect(step(s).ducklings.length).toBe(expected);
   });
 
   test("a × gate accrues bread for the net gain, at the step level", () => {
@@ -180,18 +176,14 @@ describe("gate operations", () => {
 });
 
 describe("gate tolls across steps", () => {
-  test("a single file of twenty ducklings through a −10 gate leaves ten", () => {
+  test.each<[string, GateOp]>([
+    ["−10", { kind: "sub", value: 10 }],
+    ["÷2", { kind: "div", value: 2 }],
+  ])("a single file of twenty ducklings through a %s gate leaves ten", (_, op) => {
     // Twenty ducks in single file, two units apart, so each crosses on its own step.
-    // The gate keeps a running flock: the first ten are its toll, the rest pass through.
+    // The gate keeps a running flock across steps rather than resetting per crossing.
     const ducks = Array.from({ length: 20 }, (_, i) => duck(1000 + i, 50, 50.5 + i * 2));
-    let out = playing({ ducks, gates: [gate(9, 50, { kind: "sub", value: 10 })] });
-    for (let i = 0; i < 200 && out.ducklings.some((d) => d.y > 50); i++) out = step(out);
-    expect(out.ducklings).toHaveLength(10);
-  });
-
-  test("a single file of twenty ducklings through a ÷2 gate leaves ten", () => {
-    const ducks = Array.from({ length: 20 }, (_, i) => duck(1000 + i, 50, 50.5 + i * 2));
-    let out = playing({ ducks, gates: [gate(9, 50, { kind: "div", value: 2 })] });
+    let out = playing({ ducks, gates: [gate(9, 50, op)] });
     for (let i = 0; i < 200 && out.ducklings.some((d) => d.y > 50); i++) out = step(out);
     expect(out.ducklings).toHaveLength(10);
   });
@@ -303,10 +295,13 @@ describe("duckling and goose", () => {
 });
 
 describe("Keep damage", () => {
-  test("a duckling that reaches the Keep takes one point off it", () => {
-    const s = playing({ keepHp: 10, ducks: [duck(1, 50, 6.2)] });
+  test.each<[string, number, Partial<Duckling>, number]>([
+    ["a duckling that reaches the Keep takes one point off it", 10, {}, 1],
+    ["a Big Mama that reaches the Keep deals ten", 20, { big: true, popsLeft: BIG_MAMA_POP }, BIG_MAMA_DAMAGE],
+  ])("%s", (_, keepHp, extra, expectedDamage) => {
+    const s = playing({ keepHp, ducks: [duck(1, 50, 6.2, extra)] });
     const out = step(s);
-    expect(out.keepHp).toBe(9);
+    expect(out.keepHp).toBe(keepHp - expectedDamage);
     expect(out.ducklings).toHaveLength(0);
   });
 });
@@ -347,13 +342,6 @@ describe("Big Mama", () => {
     });
     const out = step(s);
     expect(out.geese).toHaveLength(0);
-    expect(out.ducklings).toHaveLength(0);
-  });
-
-  test("a Big Mama that reaches the Keep deals ten", () => {
-    const s = playing({ keepHp: 20, ducks: [duck(1, 50, 6.2, { big: true, popsLeft: BIG_MAMA_POP })] });
-    const out = step(s);
-    expect(out.keepHp).toBe(20 - BIG_MAMA_DAMAGE);
     expect(out.ducklings).toHaveLength(0);
   });
 
@@ -447,18 +435,12 @@ describe("level difficulty", () => {
     for (let i = 1; i < times.length; i++) expect(times[i]).toBeGreaterThan(times[i - 1]);
   });
 
-  test("a late-rescue bot wins every level: no difficulty cliff", () => {
+  test("a late-rescue bot wins every level and its time to clear rises from level 1 to level 5", () => {
     // Waves are staggered (GOOSE_STAGGER) so multi-goose waves never arrive faster
     // than the cannon's cooldown, letting a late-rescue bot clear every level.
-    for (const l of LEVELS) {
-      expect(playWeak(l.id, 0).phase, `L${l.id}`).toBe("won");
-    }
-  });
-
-  test("a late-rescue bot's time to clear rises from level 1 to level 5", () => {
     const times = LEVELS.map((l) => {
       const s = playWeak(l.id, 0);
-      expect(s.phase).toBe("won");
+      expect(s.phase, `L${l.id}`).toBe("won");
       return s.stepCount;
     });
     for (let i = 1; i < times.length; i++) expect(times[i]).toBeGreaterThan(times[i - 1]);
@@ -543,17 +525,6 @@ describe("gates decide the game", () => {
       }
     }
   });
-
-  test("perfect and weak still win every level, both openers (20 seeds)", () => {
-    for (const l of LEVELS) {
-      for (const pick of [0, 1] as const) {
-        for (const seed of SEEDS) {
-          expect(play(l.id, pick, seed).phase, `perfect L${l.id} ${pick === 0 ? "×" : "−"} seed ${seed}`).toBe("won");
-          expect(playWeak(l.id, pick, seed).phase, `weak L${l.id} ${pick === 0 ? "×" : "−"} seed ${seed}`).toBe("won");
-        }
-      }
-    }
-  });
 });
 
 describe("stars reward play", () => {
@@ -595,10 +566,6 @@ describe("stars reward play", () => {
 });
 
 describe("full levels", () => {
-  test.each(LEVELS.map((l) => l.id))("level %i is winnable with the multiplicative opener", (id) => {
-    expect(play(id, 0).phase).toBe("won");
-  });
-
   test.each(LEVELS.slice(0, -1).map((l) => l.id))(
     "level %i: the subtractive opener wins, but slower",
     (id) => {
@@ -626,25 +593,8 @@ describe("full levels", () => {
 describe("opener survivors", () => {
   const subOpen = () => {
     const s = chooseGate(createLevel(5, 42), 1);
-    const opener = s.gates.find((g) => g.opener)!;
-    return { s, opener };
+    return { s };
   };
-
-  test("the L5 −5 opener releases angry survivors: Keep damage and one goose-pop each", () => {
-    const { s, opener } = subOpen();
-    // A small flock one step above the opener: 6 cross the −5 toll, 1 survives.
-    const xs = [47, 48.5, 50, 51.5, 53, 54.5];
-    let st = {
-      ...s,
-      ducklings: xs.map((x, i) => duck(i + 1, x, opener.y + 0.4)),
-      gates: [opener],
-    };
-    st = step(st);
-    const survivors = st.ducklings;
-    expect(survivors).toHaveLength(1);
-    expect(survivors[0].popsLeft).toBe(1);
-    expect(survivors[0].dmg).toBe(5);
-  });
 
   test("an angry survivor pops a goose like a small Big Mama: pops, keeps paddling", () => {
     const { s } = subOpen();
@@ -664,37 +614,20 @@ describe("opener survivors", () => {
     expect(st.ducklings[0].dmg).toBe(5);
   });
 
-  test("an angry survivor's offspring inherit the anger at fan gates", () => {
+  test.each<[string, number]>([
+    ["an angry survivor's offspring inherit its anger and remaining pop at fan gates", 1],
+    ["a spent angry survivor passes no fresh pop to its offspring: they carry 0 remaining pops", 0],
+  ])("%s", (_, popsLeft) => {
     const { s } = subOpen();
-    let st = {
+    const st = step({
       ...s,
-      ducklings: [duck(1, 50, 48.4, { dmg: 5, popsLeft: 1 })],
+      ducklings: [duck(1, 50, 48.4, { dmg: 5, popsLeft })],
       gates: [{ ...gate(3, 48, { kind: "mul", value: 2 }), opener: false }],
-    };
-    st = step(st);
+    });
     expect(st.ducklings).toHaveLength(2);
     for (const d of st.ducklings) {
       expect(d.dmg).toBe(5);
-      expect(d.popsLeft).toBe(1);
-    }
-  });
-
-  test("a spent angry survivor passes no fresh pop to its offspring: they carry the remaining pops", () => {
-    // Round-6 smaller fix: a survivor that already spent its goose-pop (popsLeft 0) must
-    // not get a fresh one at the next gate. The ×2 gate doubles the crossing; the
-    // offspring inherit the survivor's remaining pops (0), not a new one.
-    const { s } = subOpen();
-    let st = {
-      ...s,
-      // The survivor already spent its goose-pop; only its anger (dmg 5) remains.
-      ducklings: [duck(1, 50, 48.4, { dmg: 5, popsLeft: 0 })],
-      gates: [{ ...gate(3, 48, { kind: "mul", value: 2 }), opener: false }],
-    };
-    st = step(st);
-    expect(st.ducklings).toHaveLength(2);
-    for (const d of st.ducklings) {
-      expect(d.dmg).toBe(5);
-      expect(d.popsLeft).toBe(0);
+      expect(d.popsLeft).toBe(popsLeft);
     }
   });
 

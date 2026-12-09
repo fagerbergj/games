@@ -42,6 +42,7 @@ describe("getBookAdvice — required spot checks (default rules: any2 double, la
   });
 
   test("8,8 vs anything → split, and this table allows it (spot-check a few dealer cards)", () => {
+    // Includes dealer 10 under default late surrender: 8,8 always splits rather than surrendering.
     for (const d of [2, 6, 7, 10, 1]) {
       const advice = getBookAdvice([card(8), card(8)], up(d), rules());
       expect(advice.book).toBe("split");
@@ -88,11 +89,6 @@ describe("getBookAdvice — surrender is rule-aware (item 11)", () => {
   test("hard 15 vs dealer 10 surrenders; vs dealer 9 does not", () => {
     expect(getBookAdvice([card(10), card(5)], up(10), rules()).book).toBe("surrender");
     expect(getBookAdvice([card(10), card(5)], up(9), rules()).book).toBe("hit");
-  });
-
-  test("a pair totaling 16 (8,8) is never offered surrender — it splits instead", () => {
-    const advice = getBookAdvice([card(8), card(8)], up(10), rules());
-    expect(advice.book).toBe("split");
   });
 
   test("a soft 16 (A,5) is never offered surrender", () => {
@@ -148,12 +144,6 @@ describe("getBookAdvice — double after split (item 11)", () => {
 });
 
 describe("getBookAdvice — splits allowed (item 11)", () => {
-  test("8,8 vs dealer 6 splits when splitting is allowed", () => {
-    const advice = getBookAdvice([card(8), card(8)], up(6), rules({ maxSplits: 3 }));
-    expect(advice.book).toBe("split");
-    expect(advice.ruleBlocked).toBe(false);
-  });
-
   test("8,8 vs dealer 6 falls back to playing the hard total when splitting is disabled", () => {
     const advice = getBookAdvice([card(8), card(8)], up(6), rules({ maxSplits: 0 }));
     expect(advice.book).toBe("split");
@@ -203,18 +193,17 @@ describe("getBookAdvice — pairs beyond the required spot checks", () => {
 });
 
 describe("getBookAdvice — reasoning teaches the why, and varies by situation", () => {
-  test("reason is non-empty prose, not just the action word", () => {
-    const advice = getBookAdvice([card(9), card(6)], up(9), rules());
-    expect(advice.reason.length).toBeGreaterThan(20);
-    expect(advice.reason.toLowerCase()).not.toBe(advice.book);
-  });
-
-  test("reasoning text differs for different hands/dealer cards (not a constant string)", () => {
-    const a = getBookAdvice([card(9), card(6)], up(9), rules()).reason; // 15 vs 9
-    const b = getBookAdvice([card(7), card(5)], up(4), rules()).reason; // 12 vs 4
-    const c = getBookAdvice([card(1), card(7)], up(9), rules()).reason; // soft 18 vs 9
-    const texts = new Set([a, b, c]);
-    expect(texts.size).toBe(3);
+  test("reasoning is non-empty prose that differs for different hands/dealer cards", () => {
+    const cases = [
+      getBookAdvice([card(9), card(6)], up(9), rules()), // 15 vs 9
+      getBookAdvice([card(7), card(5)], up(4), rules()), // 12 vs 4
+      getBookAdvice([card(1), card(7)], up(9), rules()), // soft 18 vs 9
+    ];
+    for (const advice of cases) {
+      expect(advice.reason.length).toBeGreaterThan(20);
+      expect(advice.reason.toLowerCase()).not.toBe(advice.book);
+    }
+    expect(new Set(cases.map((c) => c.reason)).size).toBe(3);
   });
 
   test("reasoning mentions the specific dealer card it's reasoning about", () => {

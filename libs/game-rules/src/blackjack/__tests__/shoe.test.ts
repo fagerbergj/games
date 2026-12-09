@@ -49,28 +49,14 @@ describe("createShoe — composition", () => {
 });
 
 describe("needsReshuffle", () => {
-  test("full shoe never needs a reshuffle", () => {
-    expect(needsReshuffle(6 * 52, 6)).toBe(false);
-  });
-
-  test("just above the penetration threshold — no reshuffle", () => {
-    const total = 6 * 52;
-    const justAbove = Math.ceil(total * PENETRATION_THRESHOLD) + 1;
-    expect(needsReshuffle(justAbove, 6)).toBe(false);
-  });
-
-  test("just below the penetration threshold — reshuffle triggers", () => {
-    const total = 6 * 52;
-    const justBelow = Math.floor(total * PENETRATION_THRESHOLD) - 1;
-    expect(needsReshuffle(justBelow, 6)).toBe(true);
-  });
-
-  test("empty shoe always needs a reshuffle", () => {
-    expect(needsReshuffle(0, 6)).toBe(true);
-  });
-
-  test("scales with deck count — 25% of a 1-deck shoe", () => {
-    expect(needsReshuffle(14, 1)).toBe(false); // 14/52 ≈ 26.9%
-    expect(needsReshuffle(12, 1)).toBe(true); // 12/52 ≈ 23.1%
+  const sixDeckTotal = 6 * 52;
+  test.each<[string, number, number, boolean]>([
+    ["just above the 6-deck penetration threshold — no reshuffle", Math.ceil(sixDeckTotal * PENETRATION_THRESHOLD) + 1, 6, false],
+    ["just below the 6-deck penetration threshold — reshuffle triggers", Math.floor(sixDeckTotal * PENETRATION_THRESHOLD) - 1, 6, true],
+    ["empty shoe always needs a reshuffle", 0, 6, true],
+    ["scales with deck count — above 25% of a 1-deck shoe", 14, 1, false],
+    ["scales with deck count — below 25% of a 1-deck shoe", 12, 1, true],
+  ])("%s", (_, remaining, deckCount, expected) => {
+    expect(needsReshuffle(remaining, deckCount)).toBe(expected);
   });
 });

@@ -3,13 +3,9 @@ import { Card } from "../lib/types";
 
 describe("Deck Operations", () => {
   describe("createDeck", () => {
-    it("should create a 52-card deck", () => {
+    it("should create a 52-card deck with 13 cards of each suit", () => {
       const deck = createDeck();
-      expect(deck.length).toBe(52);
-    });
-
-    it("should have 13 cards of each suit", () => {
-      const deck = createDeck();
+      expect(deck).toHaveLength(52);
       const suits: Record<string, number> = { hearts: 0, diamonds: 0, clubs: 0, spades: 0 };
 
       for (const card of deck) {

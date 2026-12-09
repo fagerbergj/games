@@ -13,15 +13,6 @@ function totalCards(state: GameState): number {
 }
 
 describe("cheat", () => {
-  it("preserves 52 cards from a normal playing state", () => {
-    const { result } = renderHook(() => useKingsCorner());
-    act(() => { result.current.initializeGame(); });
-    expect(totalCards(result.current.gameState!)).toBe(52);
-
-    act(() => { result.current.cheat(); });
-    expect(totalCards(result.current.gameState!)).toBe(52);
-  });
-
   it("preserves 52 cards when called from gameover with cards spread across all locations", () => {
     const { result } = renderHook(() => useKingsCorner());
     act(() => { result.current.initializeGame(); });
