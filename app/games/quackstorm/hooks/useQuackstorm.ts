@@ -26,14 +26,14 @@ export interface QuackstormControls {
   next: () => void;
 }
 
-export function useQuackstorm(initialLevel = 1): QuackstormControls {
+export function useQuackstorm(): QuackstormControls {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef<QuackstormState | null>(null);
   const aimRef = useRef(false);
 
   const [phase, setPhase] = useState<Phase>("choice");
   const [stars, setStars] = useState(0);
-  const [level, setLevel] = useState(initialLevel);
+  const [level, setLevel] = useState(1);
   const [narrator, setNarrator] = useState("");
   const [choice, setChoice] = useState<{ label: string }[]>([]);
 
@@ -129,7 +129,7 @@ export function useQuackstorm(initialLevel = 1): QuackstormControls {
 
   // Seed the first level on mount.
   useEffect(() => {
-    if (!stateRef.current) start(initialLevel);
+    if (!stateRef.current) start(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally run once on mount; stateRef guards re-entry
   }, []);
 

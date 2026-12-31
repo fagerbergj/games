@@ -8,11 +8,10 @@ interface Props {
   /** Omit when the seat has only one hand — the seat panel's own label already names it. */
   title?: string
   active?: boolean
-  statusLabel?: string
 }
 
 /** Renders one hand's cards, running total, and (once settled) status — reused for every seat's hand(s). */
-export default function PlayerHand({ cards, title, active = false, statusLabel }: Props) {
+export default function PlayerHand({ cards, title, active = false }: Props) {
   const total = cards.length > 0 ? calculateHandValue([...cards]) : 0
   const isBust = total > 21
 
@@ -30,7 +29,6 @@ export default function PlayerHand({ cards, title, active = false, statusLabel }
       <span className={`text-xl font-bold h-7 ${isBust ? "text-red-400" : "text-zinc-100"}`}>
         {cards.length > 0 ? total : " "}
       </span>
-      {statusLabel && <span className="text-xs text-zinc-400">{statusLabel}</span>}
     </div>
   )
 }

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import type { QuackstormControls } from "../hooks/useQuackstorm";
 
 /** The canvas the engine paints onto, plus the drag/hold input surface. */
-export default function River({ canvasRef, onPointerDown, onPointerMove, onPointerUp }: QuackstormControls) {
+export default function River({ canvasRef, onPointerDown, onPointerMove, onPointerUp }: Pick<QuackstormControls, "canvasRef" | "onPointerDown" | "onPointerMove" | "onPointerUp">) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;

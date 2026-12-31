@@ -54,7 +54,8 @@ export function getCardValue(rank: number): number {
  * Only one Ace can ever be worth 11 (two would already total 22 alone),
  * so count every Ace as 1 first, then upgrade a single one if it fits.
  */
-export function calculateHandValue(hand: Card[]): number {
+/** Sum with every Ace counted as 1, plus how many Aces there are. */
+function aceTotal(hand: Card[]): { value: number; aces: number } {
   let value = 0;
   let aces = 0;
   for (const card of hand) {
@@ -65,24 +66,18 @@ export function calculateHandValue(hand: Card[]): number {
       value += getCardValue(card.rank);
     }
   }
-  if (aces > 0 && value + 10 <= 21) {
-    value += 10;
-  }
-  return value;
+  return { value, aces };
+}
+
+export function calculateHandValue(hand: Card[]): number {
+  const { value, aces } = aceTotal(hand);
+  // Only one Ace can ever be worth 11 (two would already total 22 alone).
+  return aces > 0 && value + 10 <= 21 ? value + 10 : value;
 }
 
 /** True when an Ace in the hand is currently counted as 11. */
 export function isSoftHand(hand: Card[]): boolean {
-  let value = 0;
-  let aces = 0;
-  for (const card of hand) {
-    if (card.rank === 1) {
-      aces += 1;
-      value += 1;
-    } else {
-      value += getCardValue(card.rank);
-    }
-  }
+  const { value, aces } = aceTotal(hand);
   return aces > 0 && value + 10 <= 21;
 }
 
@@ -170,11 +165,6 @@ export function surrenderPayout(bet: number): BlackjackResult {
 /** Insurance pays 2:1 when the dealer has a natural, otherwise the side bet is lost. */
 export function calculateInsurancePayout(insuranceBet: number, dealerHand: Card[]): number {
   return isBlackjack(dealerHand) ? insuranceBet * 2 : -insuranceBet;
-}
-
-/** True only when the dealer's up card is an ace — the sole card that offers insurance. */
-export function dealerUpCardIsAce(dealerUpCard: Card): boolean {
-  return dealerUpCard.rank === 1;
 }
 
 /** Ace or ten-value — the only up cards that can complete a dealer blackjack. */

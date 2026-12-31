@@ -1,7 +1,6 @@
 import type { HouseRules } from "./types";
 
-// Defaults model a common Vegas 6-deck S17 shoe game (Wynn 6-deck S17/DAS/RSA/LS is a real
-// example) — see PR description for sources on H17 prevalence, RSA-to-4-hands, and 6:5 payouts.
+// Defaults model a common Vegas 6-deck S17 shoe game (Wynn 6-deck S17/DAS/RSA/LS is a real example).
 export const DEFAULT_HOUSE_RULES: HouseRules = {
   dealerHitsSoft17: false,
   blackjackPayout: "3:2",

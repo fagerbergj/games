@@ -24,9 +24,3 @@ export interface GameState {
   winner?: string;
   cheatCount: number;
 }
-
-export interface KingsCornerRules {
-  maxPlayers: number;
-  minPlayers: number;
-  cardsPerPlayer: number;
-}
