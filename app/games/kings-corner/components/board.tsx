@@ -34,7 +34,7 @@ export default function Board({ gameState, isDiscardHighlighted, onCellClick }: 
               `}
             >
               {cell ? (
-                <CardComponent card={cell} faceUp={true} className={cardClass} />
+                <CardComponent card={cell} className={cardClass} />
               ) : (
                 <span className="text-white/40 text-[10px] absolute bottom-1 left-1 right-1 text-center font-bold uppercase">
                   {getGridPositionLabel(rowIndex, colIndex)}

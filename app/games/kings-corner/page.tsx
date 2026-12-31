@@ -70,7 +70,7 @@ export default function GamePage() {
             <div className="flex flex-col items-center gap-2">
               <p className="text-zinc-400 text-sm">Click a grid cell to place this card</p>
               <div className="relative group">
-                <CardComponent card={drawnCard} faceUp={true} />
+                <CardComponent card={drawnCard} />
                 <button
                   onClick={() => setPinnedHintCardId(hintPinned ? null : drawnCard.id)}
                   className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-zinc-700 hover:bg-zinc-500 text-zinc-300 text-xs flex items-center justify-center leading-none"

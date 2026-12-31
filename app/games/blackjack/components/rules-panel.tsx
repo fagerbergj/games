@@ -275,8 +275,7 @@ export default function RulesPanel({ rules, seatCount, deckCount, onRulesChange,
 
       {open && (
       <>
-        {/* Scoped to the felt (nearest positioned ancestor), never the viewport -- a
-            full-screen backdrop is exactly what this project removed the last one for. */}
+        {/* Scoped to the felt (nearest positioned ancestor), never the viewport. */}
         <div
           className="absolute inset-0 z-40 rounded-[2rem] sm:rounded-[2.5rem] bg-black/50"
           onClick={requestClose}

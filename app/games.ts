@@ -17,7 +17,3 @@ export function registerGame(game: GameMetadata) {
 export function getGames(): GameMetadata[] {
   return games;
 }
-
-export function getGameById(id: string): GameMetadata | undefined {
-  return games.find((game) => game.id === id);
-}

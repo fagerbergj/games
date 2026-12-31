@@ -217,8 +217,8 @@ function applyGates(st: QuackstormState): void {
     // where a × player's Big Mammas do it. An angry duckling that crosses another
     // gate passes its anger on as-is: the offspring keep the crossing flock's
     // remaining pops, never a fresh one.
-    const allAngry = crossing.length > 0 && crossing.every((d) => d.dmg > 1);
-    const allPlain = crossing.length > 0 && crossing.every((d) => d.dmg === 1);
+    const allAngry = crossing.every((d) => d.dmg > 1);
+    const allPlain = crossing.every((d) => d.dmg === 1);
     const boost = allAngry
       ? { dmg: crossing[0].dmg, popsLeft: Math.min(...crossing.map((d) => d.popsLeft)) }
       : gate.opener && gate.op.kind === "sub" && allPlain

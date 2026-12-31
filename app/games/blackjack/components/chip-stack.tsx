@@ -7,7 +7,6 @@ interface Props {
   amount: number;
   /** Visual settle state once a hand resolves. */
   variant?: "neutral" | "win" | "loss" | "push";
-  emptyLabel?: string;
   /** Show the wager as a number too, where no other label states it. */
   showTotal?: boolean;
 }
@@ -20,13 +19,13 @@ const VARIANT_CLASSES: Record<NonNullable<Props["variant"]>, string> = {
 };
 
 /** Fanned stack of chips standing in for a wager, e.g. in the betting circle. */
-export default function ChipStack({ amount, variant = "neutral", emptyLabel, showTotal = false }: Props) {
+export default function ChipStack({ amount, variant = "neutral", showTotal = false }: Props) {
   const chips = decomposeToChips(amount);
 
   if (chips.length === 0) {
     return (
       <div className="w-16 h-16 rounded-full border-2 border-dashed border-white/20 flex items-center justify-center text-white/30 text-xs text-center px-2">
-        {emptyLabel ?? "Bet"}
+        Bet
       </div>
     );
   }

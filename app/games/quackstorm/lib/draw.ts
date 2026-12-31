@@ -11,7 +11,6 @@ function makeCtx(W: number, H: number) {
     H,
     sx: (x: number) => (x / 100) * W,
     sy: (y: number) => (y / 100) * H,
-    rx: (w: number) => (w / 100) * W,
     ry: (h: number) => (h / 100) * H,
     us: W / 100,
   };

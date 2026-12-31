@@ -390,7 +390,7 @@ function settleRound(state: BlackjackTableState): BlackjackTableState {
   return { ...state, seats, phase: "result" };
 }
 
-/** Keeps the continuing shoe (deck) across rounds -- only setDeckCount or a reshuffle rebuilds it. */
+/** Keeps the continuing shoe (deck) across rounds -- only setDeckCount, buyBackIn, or a reshuffle rebuilds it. */
 export function resetRound(state: BlackjackTableState): BlackjackTableState {
   return {
     ...state,

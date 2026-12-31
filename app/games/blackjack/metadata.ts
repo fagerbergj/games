@@ -9,5 +9,3 @@ registerGame({
   difficulty: "easy",
   duration: "5-10",
 });
-
-export const games = [];

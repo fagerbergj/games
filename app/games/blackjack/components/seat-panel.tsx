@@ -72,7 +72,7 @@ export default function SeatPanel({
 
       {/* Betting reserves the same card-row footprint a dealt hand will use (ghost cards,
           same as the dealer zone) -- keeps the felt one height instead of growing ~170px
-          when cards land, without the flat void the previous no-reservation attempt left. */}
+          when cards land. */}
       {seat.hands.length > 0 ? (
         <div className="w-full flex flex-wrap gap-3 justify-center items-center">
           {seat.hands.map((h, i) => (

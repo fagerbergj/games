@@ -23,11 +23,6 @@ export const metadata: Metadata = {
   description: "Play classic card games online including Kings Corner",
   keywords: ["games", "card games", "kings corner", "board games", "online games"],
   authors: [{ name: "Games Server" }],
-  icons: {
-    icon: "/icon.png",
-    shortcut: "/icon.png",
-    apple: "/icon.png",
-  },
   openGraph: {
     title: "Games Lobby",
     description: "Play classic card games online",

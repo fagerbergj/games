@@ -14,8 +14,8 @@ export interface BlackjackResult {
 }
 
 /**
- * One table's toggleable house rules. Defaults match a common Vegas 6-deck S17 shoe game
- * (see lib/houseRules.ts for sourcing). The engine reads every field here — no rule is
+ * One table's toggleable house rules. Defaults match a common Vegas 6-deck S17 shoe game.
+ * The engine reads every field here — no rule is
  * ever hardcoded past this object.
  */
 export interface HouseRules {

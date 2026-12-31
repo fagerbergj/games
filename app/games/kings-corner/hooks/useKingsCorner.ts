@@ -12,6 +12,21 @@ function canPlaceAnywhere(card: Card, grid: (Card | null)[][]): boolean {
   return false;
 }
 
+/** Draw the next card from `deck` (mutated by the draw) and decide the phase from it.
+ *  `emptyPhase` applies when the deck runs out; `okPhase` when the card is playable
+ *  (null keeps the current phase). An unplaceable card always ends the game. */
+function drawNextCard(
+  deck: Card[],
+  grid: (Card | null)[][],
+  emptyPhase: "cleared-grid" | "gameover",
+  okPhase: GameState["phase"] | null,
+): { deck: Card[]; drawnCard: Card | undefined; phase?: GameState["phase"] } {
+  const nextCard = drawCard(deck);
+  if (!nextCard) return { deck, drawnCard: undefined, phase: emptyPhase };
+  if (!canPlaceAnywhere(nextCard, grid)) return { deck, drawnCard: nextCard, phase: "gameover" };
+  return { deck, drawnCard: nextCard, ...(okPhase ? { phase: okPhase } : {}) };
+}
+
 export function useKingsCorner() {
   const [gameState, setGameState] = useState<GameState | null>(null);
 
@@ -53,53 +68,29 @@ export function useKingsCorner() {
         return;
       }
 
-      const newDeck = [...gameState.deck];
-      const nextCard = drawCard(newDeck);
-
-      if (!nextCard) {
-        setGameState((prev) => prev ? { ...prev, grid: newGrid, deck: newDeck, drawnCard: undefined, phase: "cleared-grid" } : null);
-        return;
-      }
-
-      if (!canPlaceAnywhere(nextCard, newGrid)) {
-        setGameState((prev) => prev ? { ...prev, grid: newGrid, deck: newDeck, drawnCard: nextCard, phase: "gameover" } : null);
-        return;
-      }
-
-      setGameState((prev) => prev ? { ...prev, grid: newGrid, deck: newDeck, drawnCard: nextCard } : null);
+      const next = drawNextCard([...gameState.deck], newGrid, "cleared-grid", null);
+      setGameState((prev) => prev ? { ...prev, grid: newGrid, ...next } : null);
     },
     [gameState]
   );
 
-  const resetGame = useCallback(() => {
-    setGameState(null);
-  }, []);
-
   const cheat = useCallback(() => {
     setGameState((prev) => {
       if (!prev) return null;
-      const newDeck = shuffle([
-        ...prev.deck,
-        ...(prev.drawnCard ? [prev.drawnCard] : []),
-      ]);
-      const nextCard = drawCard(newDeck);
-      const phase = !nextCard || !canPlaceAnywhere(nextCard, prev.grid) ? "gameover" : "playing";
-      return { ...prev, deck: newDeck, drawnCard: nextCard ?? undefined, cheatCount: prev.cheatCount + 1, phase };
+      const next = drawNextCard(
+        shuffle([...prev.deck, ...(prev.drawnCard ? [prev.drawnCard] : [])]),
+        prev.grid,
+        "gameover",
+        "playing",
+      );
+      return { ...prev, ...next, cheatCount: prev.cheatCount + 1 };
     });
   }, []);
 
   const resumePlaying = useCallback(() => {
     setGameState((prev) => {
       if (!prev) return null;
-      const newDeck = [...prev.deck];
-      const nextCard = drawCard(newDeck);
-      if (!nextCard) {
-        return { ...prev, deck: newDeck, drawnCard: undefined, phase: "gameover" };
-      }
-      if (!canPlaceAnywhere(nextCard, prev.grid)) {
-        return { ...prev, deck: newDeck, drawnCard: nextCard, phase: "gameover" };
-      }
-      return { ...prev, deck: newDeck, drawnCard: nextCard, phase: "playing" };
+      return { ...prev, ...drawNextCard([...prev.deck], prev.grid, "gameover", "playing") };
     });
   }, []);
 
@@ -108,7 +99,6 @@ export function useKingsCorner() {
     setGameState,
     initializeGame,
     playCard,
-    resetGame,
     resumePlaying,
     cheat,
   };

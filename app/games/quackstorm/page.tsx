@@ -4,7 +4,7 @@ import { useQuackstorm } from "./hooks/useQuackstorm";
 import { Choice, EndCard, River } from "./components";
 
 export default function QuackstormPage() {
-  const game = useQuackstorm(1);
+  const game = useQuackstorm();
   const isLastLevel = game.level >= game.levelCount;
 
   return (

@@ -1,7 +1,7 @@
 "use client"
 import type { Card } from "@game-rules/blackjack"
 
-export default function Card({ card, className = "" }: { card: Card; className?: string }) {
+export default function Card({ card }: { card: Card }) {
   const suitSymbols: Record<string, string> = {
     hearts: "\u2665",
     diamonds: "\u2666",
@@ -22,7 +22,7 @@ export default function Card({ card, className = "" }: { card: Card; className?:
     return (
       <div
         data-testid="card-back"
-        className={`w-14 h-20 sm:w-20 sm:h-28 rounded-lg shadow-md border-2 border-red-950 shrink-0 ${className ?? ""}`}
+        className="w-14 h-20 sm:w-20 sm:h-28 rounded-lg shadow-md border-2 border-red-950 shrink-0"
         style={{ backgroundImage: "repeating-linear-gradient(45deg, #b91c1c 0px, #b91c1c 4px, #7f1d1d 4px, #7f1d1d 8px)" }}
       >
         <div className="w-full h-full rounded-md border border-red-950/50 m-0.5" style={{ width: "calc(100% - 0.25rem)", height: "calc(100% - 0.25rem)" }} />
@@ -31,9 +31,7 @@ export default function Card({ card, className = "" }: { card: Card; className?:
   }
 
   return (
-    <div data-testid="card" className={
-      `relative w-14 h-20 sm:w-20 sm:h-28 bg-white border border-zinc-200 rounded-lg shadow-md cursor-default select-none shrink-0 ${className ?? ""}`
-    }>
+    <div data-testid="card" className="relative w-14 h-20 sm:w-20 sm:h-28 bg-white border border-zinc-200 rounded-lg shadow-md cursor-default select-none shrink-0">
       <div className="absolute top-1 left-1 flex flex-col items-center">
         <span className={`text-[10px] sm:text-xs font-bold leading-none ${isRed ? "text-red-600" : "text-zinc-900"}`}>{rank}</span>
         <span className={`text-[10px] sm:text-xs leading-none ${isRed ? "text-red-600" : "text-zinc-900"}`}>{suit}</span>
