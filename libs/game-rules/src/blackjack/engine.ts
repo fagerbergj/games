@@ -49,11 +49,6 @@ export function getCardValue(rank: number): number {
   return rank;
 }
 
-/**
- * Sum card values, treating Aces as 11 when it doesn't bust the hand.
- * Only one Ace can ever be worth 11 (two would already total 22 alone),
- * so count every Ace as 1 first, then upgrade a single one if it fits.
- */
 /** Sum with every Ace counted as 1, plus how many Aces there are. */
 function aceTotal(hand: Card[]): { value: number; aces: number } {
   let value = 0;
@@ -69,9 +64,13 @@ function aceTotal(hand: Card[]): { value: number; aces: number } {
   return { value, aces };
 }
 
+/**
+ * Sum card values, treating Aces as 11 when it doesn't bust the hand.
+ * Only one Ace can ever be worth 11 (two would already total 22 alone),
+ * so count every Ace as 1 first, then upgrade a single one if it fits.
+ */
 export function calculateHandValue(hand: Card[]): number {
   const { value, aces } = aceTotal(hand);
-  // Only one Ace can ever be worth 11 (two would already total 22 alone).
   return aces > 0 && value + 10 <= 21 ? value + 10 : value;
 }
 
