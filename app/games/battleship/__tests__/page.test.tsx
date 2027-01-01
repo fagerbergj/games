@@ -6,13 +6,16 @@ import BattleshipPage from "../page";
 class FakeSocket {
   static OPEN = 1;
   static last: FakeSocket;
+  static count = 0;
   readyState = 0;
   sent: { type: string; [k: string]: unknown }[] = [];
   onopen: (() => void) | null = null;
   onmessage: ((e: { data: string }) => void) | null = null;
+  onerror: (() => void) | null = null;
   onclose: (() => void) | null = null;
   constructor(readonly url: string) {
     FakeSocket.last = this;
+    FakeSocket.count++;
   }
   send(data: string) {
     this.sent.push(JSON.parse(data));
@@ -23,6 +26,14 @@ class FakeSocket {
   open() {
     this.readyState = 1;
     act(() => this.onopen?.());
+  }
+  /** The socket dropping before (or after) joining. */
+  drop() {
+    this.readyState = 3;
+    act(() => this.onclose?.());
+  }
+  fail() {
+    act(() => this.onerror?.());
   }
   push(m: ServerMessage) {
     act(() => this.onmessage?.({ data: JSON.stringify(m) }));
@@ -68,6 +79,84 @@ function enter(state: BattleshipState, seat: Seat | null = 0) {
 }
 
 const cell = (grid: string, name: string) => within(screen.getByRole("grid", { name: grid })).getByRole("button", { name: new RegExp(`^${name},`) });
+
+describe("lobby", () => {
+  test("hints the name and room-code requirements and disables Create/Join for an empty or whitespace name", () => {
+    render(<BattleshipPage />);
+    expect(screen.getByText("Enter your name to create or join a room.")).toBeInTheDocument();
+    expect(screen.getByText("Enter the 6-character room code shared by the host.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create room" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Join" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "   " } });
+    expect(screen.getByRole("button", { name: "Create room" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ann" } });
+    expect(screen.getByRole("button", { name: "Create room" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Join" })).toBeDisabled();
+  });
+
+  test("Join needs a valid 6-character code, then sends the trimmed name and uppercased code", () => {
+    render(<BattleshipPage />);
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: " Ann " } });
+    const code = screen.getByLabelText("Room code");
+    fireEvent.change(code, { target: { value: "K7QX" } });
+    expect(screen.getByRole("button", { name: "Join" })).toBeDisabled();
+    fireEvent.change(code, { target: { value: "K7QX20" } }); // 0 is not in the room-code alphabet
+    expect(screen.getByRole("button", { name: "Join" })).toBeDisabled();
+    fireEvent.change(code, { target: { value: "k7qx2m" } });
+    expect(screen.getByRole("button", { name: "Join" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Join" }));
+    const ws = FakeSocket.last;
+    ws.open();
+    expect(ws.sent).toEqual([{ type: "join", code: "K7QX2M", name: "Ann", game: "battleship" }]);
+  });
+
+  test("connecting disables the lobby, shows a status, and a second click opens no second socket", () => {
+    const start = FakeSocket.count;
+    render(<BattleshipPage />);
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ann" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create room" }));
+    expect(FakeSocket.count).toBe(start + 1);
+    expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
+    expect(screen.getByRole("button", { name: "Create room" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Join" })).toBeDisabled();
+    expect(screen.getByLabelText("Your name")).toBeDisabled();
+    expect(screen.getByLabelText("Room code")).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Create room" }));
+    expect(FakeSocket.count).toBe(start + 1);
+  });
+
+  test("a socket that closes before joining shows an error and re-enables the lobby", () => {
+    render(<BattleshipPage />);
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ann" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create room" }));
+    FakeSocket.last.drop();
+    expect(screen.getByRole("alert")).toHaveTextContent("Can't reach the game server");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("button", { name: "Create room" })).toBeEnabled();
+  });
+
+  test("a socket error clears the connecting state before the close lands", () => {
+    render(<BattleshipPage />);
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ann" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create room" }));
+    FakeSocket.last.fail();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("button", { name: "Create room" })).toBeEnabled();
+  });
+
+  test("a server error before joining clears the connecting state", () => {
+    render(<BattleshipPage />);
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ann" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create room" }));
+    const ws = FakeSocket.last;
+    ws.open();
+    ws.push({ type: "error", message: "no such room" });
+    expect(screen.getByRole("alert")).toHaveTextContent("no such room");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("button", { name: "Create room" })).toBeEnabled();
+  });
+
+});
 
 describe("placement", () => {
   test("shows the room code, a labelled 10x10 board and the host's salvo switch", () => {
