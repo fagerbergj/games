@@ -3,8 +3,9 @@
 import { MAX_BREAD } from "@game-rules/quackstorm";
 import type { QuackstormHud } from "../hooks/useQuackstorm";
 
-/** The slim 44px arcade bar directly above the river: bread meter (or a
- * glowing BIG MAMA! pill when full), live flock count, and a goose alert pill
+/** The slim 44px arcade bar directly above the river: a visible `Bread`
+ * label and bread meter (or a glowing BIG MAMA! pill when full), live flock
+ * count, and a goose alert pill
  * that only shouts when a goose is closing or in danger. Zero prose — fire
  * readiness is shown by the cannon's charge arc on the canvas itself. Fed by
  * the hook's throttled snapshot, so it never re-renders at the 60fps step
@@ -19,7 +20,7 @@ export default function Hud({ hud }: { hud: QuackstormHud }) {
   return (
     <section
       aria-label="Game status"
-      className="flex h-11 w-full items-center gap-2 overflow-hidden rounded-t-xl border border-zinc-700 border-b-0 bg-zinc-900 px-3"
+      className="flex h-11 w-full select-none items-center gap-2 overflow-hidden rounded-t-xl border border-zinc-700 border-b-0 bg-zinc-900 px-3"
     >
       {full ? (
         // Full replaces the meter (never overlays it), so the three slots
@@ -29,6 +30,7 @@ export default function Hud({ hud }: { hud: QuackstormHud }) {
         </span>
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="shrink-0 text-[11px] font-extrabold uppercase tracking-wide text-zinc-400">Bread</span>
           <span className="sr-only">Bread {hud.bread} of {MAX_BREAD}</span>
           <div
             aria-hidden="true"
