@@ -24,7 +24,7 @@ function recordingCtx(texts: string[]): CanvasRenderingContext2D {
   return new Proxy(target, {
     get: (_t, prop) => {
       if (prop === "measureText") return () => ({ width: 100 });
-      if (prop === "createLinearGradient") return () => ({ addColorStop: () => {} });
+      if (prop === "createLinearGradient" || prop === "createRadialGradient") return () => ({ addColorStop: () => {} });
       if (prop === "fillText") return (text: string) => texts.push(text);
       return () => {};
     },
@@ -55,4 +55,26 @@ test("drawGame draws no ETA tag when there are no geese", () => {
   drawGame(recordingCtx(texts), 440, 733, stateWithGeese([]));
   expect(texts).toContain("DANGER");
   expect(texts.some((t) => t.includes("to cannon"))).toBe(false);
+});
+
+test("drawGame draws the Keep HP number inside its bar and no emoji text", () => {
+  const texts: string[] = [];
+  drawGame(recordingCtx(texts), 440, 733, stateWithGeese([]));
+  // Level 1's Keep starts at 100 HP.
+  expect(texts).toContain("100");
+  expect(texts.some((t) => /[🏰🥖🦆💢]/.test(t))).toBe(false);
+});
+
+test("drawGame draws ducklings and a Big Mama without emoji", () => {
+  const texts: string[] = [];
+  const state = {
+    ...stateWithGeese([]),
+    ducklings: [
+      { id: 90, x: 50, y: 50, big: false, popsLeft: 0, aimed: true, dmg: 1 },
+      { id: 91, x: 55, y: 45, big: false, popsLeft: 1, aimed: true, dmg: 4 },
+      { id: 92, x: 45, y: 40, big: true, popsLeft: 10, aimed: true, dmg: 10 },
+    ],
+  };
+  expect(() => drawGame(recordingCtx(texts), 440, 733, state)).not.toThrow();
+  expect(texts.some((t) => /[🏰🥖🦆💢]/.test(t))).toBe(false);
 });
