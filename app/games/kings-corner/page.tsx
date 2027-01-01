@@ -10,6 +10,56 @@ import Board from "./components/board";
 import PileCounters from "./components/pile-counters";
 import CardPlacementHint from "./components/placement-hint";
 import { GameOverDialog, WonDialog } from "./components/end-dialogs";
+import { getCardSymbol } from "./lib/deck";
+import { findPairsAddingTo10 } from "./lib/validation";
+import type { GameState } from "./lib/types";
+
+function ClearedGridBanner({ gameState, selected }: { gameState: GameState; selected: { row: number; col: number } | null }) {
+  const cardsRemaining = gameState.grid.flat().filter(Boolean).length;
+  const selectedCard = selected ? gameState.grid[selected.row][selected.col] : undefined;
+  const hasDiscardable = findPairsAddingTo10(gameState.grid).length > 0;
+  return (
+    <div className="text-green-400 font-bold mt-2">
+      <p>
+        Grid full — {cardsRemaining} card{cardsRemaining === 1 ? "" : "s"} remaining · Deck:{" "}
+        {gameState.deck.length}. Discard pairs summing to 10 (10s clear alone).
+      </p>
+      {selectedCard && selectedCard.rank >= 1 && selectedCard.rank <= 9 ? (
+        <p>
+          {getCardSymbol(selectedCard.rank)} selected — click a {getCardSymbol(10 - selectedCard.rank)} to discard
+          both, or click it again to deselect
+        </p>
+      ) : !hasDiscardable ? (
+        <p>No pairs left — use Done Discarding to continue</p>
+      ) : (
+        <p>Click a card to discard (10s auto, others need a pair)</p>
+      )}
+    </div>
+  );
+}
+
+function GridRules() {
+  return (
+    <div className="bg-zinc-800 rounded-xl p-4 text-sm text-zinc-300">
+      <h3 className="font-bold mb-2 text-white">Grid Rules:</h3>
+      <div className="grid grid-cols-2 gap-2">
+        <div>Corners (4 spots): <span className="text-red-400">Kings (K)</span></div>
+        <div>Top/Bottom edges (4 spots): <span className="text-pink-400">Queens (Q)</span></div>
+        <div>Left/Right edges (4 spots): <span className="text-purple-400">Jacks (J)</span></div>
+        <div>Center (4 spots): <span className="text-zinc-400">Any number card (A–10)</span></div>
+      </div>
+      <p className="mt-2">
+        Face-card spots count toward a win only with the matching face card. Number cards (A–10) can go in any
+        empty spot — including temporarily on a face-card spot — and clear in pairs summing to 10 once the board
+        is full.
+      </p>
+      <div className="mt-2 text-xs text-zinc-500">
+        <span className="text-green-400">●</span> Winning face card | <span className="text-amber-400">●</span>{' '}
+        Blocking edge slot (clear in discard phase) | <span className="text-red-500">●</span> Wrong face card
+      </div>
+    </div>
+  );
+}
 
 export default function GamePage() {
   const { gameState, setGameState, initializeGame, playCard, resumePlaying, cheat } = useKingsCorner();
@@ -57,16 +107,15 @@ export default function GamePage() {
         <div className="text-center mb-6">
           <PileCounters gameState={gameState} />
           {gameState.phase === "cleared-grid" && (
-            <p className="text-green-400 font-bold mt-2">
-              {discard.selected ? "Click to discard" : "Click a card to discard (10s auto, others need pair)"}
-            </p>
+            <ClearedGridBanner gameState={gameState} selected={discard.selected} />
           )}
         </div>
 
         <div className="flex flex-col items-center gap-6">
           <Board
             gameState={gameState}
-            isDiscardHighlighted={discard.isHighlighted}
+            isSelected={discard.isSelected}
+            isPairCandidate={discard.isPairCandidate}
             onCellClick={(row, col) => (drawnCard ? playCard(row, col) : discard.click(row, col))}
           />
 
@@ -94,18 +143,7 @@ export default function GamePage() {
             </button>
           )}
 
-          <div className="bg-zinc-800 rounded-xl p-4 text-sm text-zinc-300">
-            <h3 className="font-bold mb-2 text-white">Grid Rules:</h3>
-            <div className="grid grid-cols-2 gap-2">
-              <div>Corners (4 spots): <span className="text-red-400">Kings (K)</span></div>
-              <div>Top/Bottom edges (6 spots): <span className="text-pink-400">Queens (Q)</span></div>
-              <div>Left/Right edges (6 spots): <span className="text-purple-400">Jacks (J)</span></div>
-              <div>Center (4 spots): <span className="text-zinc-400">Any card (2-10)</span></div>
-            </div>
-            <div className="mt-2 text-xs text-zinc-500">
-              <span className="text-green-400">●</span> Correct spot | <span className="text-red-500">●</span> Wrong spot
-            </div>
-          </div>
+          <GridRules />
         </div>
       </main>
     </div>
