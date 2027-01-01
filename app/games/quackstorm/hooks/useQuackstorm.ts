@@ -34,6 +34,8 @@ function hudSnapshot(state: QuackstormState): QuackstormHud {
 export interface QuackstormControls {
   phase: Phase;
   stars: number;
+  /** Engine step count when the level ended (win or loss); undefined until then. */
+  clearSteps?: number;
   level: number;
   levelCount: number;
   narrator: string;
@@ -56,15 +58,14 @@ export function useQuackstorm(): QuackstormControls {
   const [phase, setPhase] = useState<Phase>("choice");
   const [hud, setHud] = useState<QuackstormHud>(() => hudSnapshot(createLevel(1, 1235)));
   const [stars, setStars] = useState(0); const [level, setLevel] = useState(1);
-  const [narrator, setNarrator] = useState("");
-  const [choice, setChoice] = useState<{ label: string; op: GateOp }[]>([]);
+  const [narrator, setNarrator] = useState(""); const [choice, setChoice] = useState<{ label: string; op: GateOp }[]>([]); const [clearSteps, setClearSteps] = useState<number | undefined>(undefined);
 
   const start = useCallback((lvl: number) => {
     const clamped = Math.min(Math.max(lvl, 1), levelCount);
     stateRef.current = createLevel(clamped, 1234 + clamped);
     setLevel(clamped);
     setPhase("choice");
-    setStars(0);
+    setStars(0); setClearSteps(undefined);
     setNarrator(stateRef.current.narrator);
     setChoice(stateRef.current.choice.map((c) => ({ label: c.label, op: c.op })));
     lastHudStepRef.current = stateRef.current.stepCount;
@@ -91,13 +92,14 @@ export function useQuackstorm(): QuackstormControls {
       if (cur.phase !== phase || (cur.phase === "won" && cur.stars !== stars)) {
         setPhase(cur.phase);
         setStars(cur.stars);
+        if (cur.phase === "won" || cur.phase === "lost") setClearSteps(cur.stepCount);
       }
       if (cur.stepCount - lastHudStepRef.current >= HUD_EVERY_STEPS) {
         lastHudStepRef.current = cur.stepCount;
         setHud(hudSnapshot(cur));
       }
       const ctx = canvas.getContext("2d");
-      if (ctx) drawGame(ctx, canvas.width, canvas.height, cur);
+      if (ctx) drawGame(ctx, canvas.width, canvas.height, cur, now);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -161,5 +163,5 @@ export function useQuackstorm(): QuackstormControls {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally run once on mount; stateRef guards re-entry
   }, []);
 
-  return { phase, stars, level, levelCount, narrator, choice, hud, canvasRef, onPointerDown, onPointerMove, onPointerUp, choose, replay, next };
+  return { phase, stars, clearSteps, level, levelCount, narrator, choice, hud, canvasRef, onPointerDown, onPointerMove, onPointerUp, choose, replay, next };
 }

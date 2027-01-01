@@ -27,15 +27,16 @@ export default function River({ canvasRef, onPointerDown, onPointerMove, onPoint
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      className="w-full block rounded-xl touch-none select-none mx-auto"
+      className="w-full block rounded-b-xl touch-none select-none mx-auto"
       style={{
         aspectRatio: "3 / 5",
         touchAction: "none",
         // Cap the width by the viewport height too, so the cannon strip is never
         // clipped off the bottom on short desktop windows (1280x800 et al).
-        // The 240px reserve covers the header, the HUD strip above the canvas,
-        // and page padding.
-        width: "min(100%, calc((100vh - 240px) * 0.6), calc((100dvh - 240px) * 0.6))",
+        // The 160px reserve covers the header, the slim 44px HUD bar above
+        // the canvas, and page padding.
+        width: "min(100%, calc((100vh - 160px) * 0.6), calc((100dvh - 160px) * 0.6))",
+
 
       }}
     />

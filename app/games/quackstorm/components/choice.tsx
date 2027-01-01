@@ -17,19 +17,26 @@ function choiceColor(op: GateOp): string {
   }
 }
 
-function choiceConsequence(op: GateOp): string {
+/** Ultra-short cues only: the gate badge says the operation, the cue says
+ * what it feels like. (Openers are `mul` vs `sub`; `add`/`div` cover the
+ * exhaustive `GateOp` switch.) */
+function choiceCue(op: GateOp): string {
   switch (op.kind) {
-    case "sub": return `Eats the first ${op.value}; survivors turn angry and hit harder`;
-    case "div": return `Divides the flock by ${op.value}`;
-    case "add": return `Adds ${op.value} to the flock`;
-    case "mul": return `Multiplies the flock by ${op.value}`;
+    case "sub": return `Costs ${op.value} · angry ducks`;
+    case "div": return op.value === 2 ? "Halves your flock" : `Divides by ${op.value}`;
+    case "add": return `+${op.value} ducklings`;
+    case "mul":
+      if (op.value === 2) return "Double your flock";
+      if (op.value === 3) return "Triple your flock";
+      if (op.value === 4) return "Quadruple your flock";
+      return `Grow ×${op.value}`;
   }
 }
 
 /** The over-the-top fake-ad opener: two giant gates, one smug narrator. */
 export default function Choice({ narrator, choice, onPick }: ChoiceProps) {
   return (
-    <div className="absolute inset-0 rounded-xl bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-6 p-6 text-center select-none">
+    <div className="absolute inset-0 rounded-b-xl bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-6 p-6 text-center select-none">
       <p className="text-amber-300 font-semibold italic text-lg leading-snug">“{narrator}”</p>
       <div className="flex gap-4 w-full max-w-xs">
         {choice.map((g, i) => (
@@ -41,11 +48,11 @@ export default function Choice({ narrator, choice, onPick }: ChoiceProps) {
             >
               {g.label}
             </button>
-            <p className="text-zinc-300 text-xs leading-snug">{choiceConsequence(g.op)}</p>
+            <p className="text-zinc-300 text-xs leading-snug">{choiceCue(g.op)}</p>
           </div>
         ))}
       </div>
-      <p className="text-zinc-300 text-sm">Drag to aim · hold to fire — one duckling every 0.5s</p>
+      <p className="text-zinc-300 text-sm">Drag to aim · hold to fire</p>
     </div>
   );
 }
