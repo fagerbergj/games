@@ -18,7 +18,7 @@ function emptyCellClass(gameState: GameState, row: number, col: number): string 
 
 export default function Board({ gameState, isDiscardHighlighted, onCellClick }: Props) {
   return (
-    <div className="grid grid-cols-4 gap-1 bg-green-800 p-2 rounded-2xl border-4 border-green-900 justify-items-center">
+    <div className="grid grid-cols-4 gap-1 bg-green-800 p-2 rounded-2xl border-4 border-green-900 justify-items-center select-none">
       {gameState.grid.map((row, rowIndex) =>
         row.map((cell, colIndex) => {
           const cardClass = getCardHighlightClass(cell, rowIndex, colIndex);

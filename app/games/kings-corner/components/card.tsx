@@ -23,7 +23,7 @@ export default function CardComponent({
       onClick={onClick}
       className={`
         relative w-20 h-28 bg-white border border-zinc-200 rounded-lg shadow-md
-        cursor-pointer transition-all duration-200 hover:scale-105
+        cursor-pointer transition-all duration-200 hover:scale-105 select-none
         ${className}
       `}
     >

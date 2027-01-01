@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, type RefObject } from "react";
+import type { Card, GameState } from "./lib/types";
 import { useKingsCorner } from "./hooks/useKingsCorner";
 import { useDiscardSelection } from "./hooks/useDiscardSelection";
+import { usePopoverDismiss } from "./hooks/usePopoverDismiss";
 import CardComponent from "./components/card";
 import Board from "./components/board";
 import PileCounters from "./components/pile-counters";
@@ -17,6 +19,11 @@ export default function GamePage() {
 
   useEffect(() => { initializeGame(); }, [initializeGame]);
 
+  const drawnCard = gameState?.drawnCard;
+  const hintPinned = drawnCard !== undefined && pinnedHintCardId === drawnCard.id;
+  const closeHint = useCallback(() => setPinnedHintCardId(null), []);
+  const { triggerRef, panelRef, requestClose } = usePopoverDismiss<HTMLButtonElement>(hintPinned, closeHint);
+
   const handleReset = () => {
     initializeGame();
     discard.clear();
@@ -29,9 +36,6 @@ export default function GamePage() {
       </div>
     );
   }
-
-  const { drawnCard } = gameState;
-  const hintPinned = drawnCard !== undefined && pinnedHintCardId === drawnCard.id;
 
   return (
     <div className="flex flex-col min-h-screen bg-zinc-950 text-zinc-100">
@@ -67,24 +71,15 @@ export default function GamePage() {
           />
 
           {drawnCard && (
-            <div className="flex flex-col items-center gap-2">
-              <p className="text-zinc-400 text-sm">Click a grid cell to place this card</p>
-              <div className="relative group">
-                <CardComponent card={drawnCard} />
-                <button
-                  onClick={() => setPinnedHintCardId(hintPinned ? null : drawnCard.id)}
-                  className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-zinc-700 hover:bg-zinc-500 text-zinc-300 text-xs flex items-center justify-center leading-none"
-                  title="Placement hint"
-                >
-                  ?
-                </button>
-                <div className={hintPinned ? "block" : "hidden group-hover:block"}>
-                  <div className="absolute top-0 left-full ml-2 z-10">
-                    <CardPlacementHint card={drawnCard} gameState={gameState} />
-                  </div>
-                </div>
-              </div>
-            </div>
+            <DrawnCardSection
+              drawnCard={drawnCard}
+              gameState={gameState}
+              hintPinned={hintPinned}
+              triggerRef={triggerRef}
+              panelRef={panelRef}
+              onToggleHint={() => setPinnedHintCardId(hintPinned ? null : drawnCard.id)}
+              onCloseHint={requestClose}
+            />
           )}
 
           {gameState.phase === "cleared-grid" && (
@@ -113,6 +108,51 @@ export default function GamePage() {
           </div>
         </div>
       </main>
+    </div>
+  );
+}
+
+function DrawnCardSection({
+  drawnCard,
+  gameState,
+  hintPinned,
+  triggerRef,
+  panelRef,
+  onToggleHint,
+  onCloseHint,
+}: {
+  drawnCard: Card;
+  gameState: GameState;
+  hintPinned: boolean;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  panelRef: RefObject<HTMLDivElement | null>;
+  onToggleHint: () => void;
+  onCloseHint: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2 select-none">
+      <p className="text-zinc-400 text-sm">Click a grid cell to place this card</p>
+      <div className="relative">
+        <CardComponent card={drawnCard} />
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-expanded={hintPinned}
+          aria-label="Placement hint"
+          onClick={onToggleHint}
+          className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-zinc-700 hover:bg-zinc-500 text-zinc-300 text-xs flex items-center justify-center leading-none"
+        >
+          ?
+        </button>
+        {hintPinned && (
+          <div
+            ref={panelRef}
+            className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-20 max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto"
+          >
+            <CardPlacementHint card={drawnCard} gameState={gameState} onClose={onCloseHint} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
