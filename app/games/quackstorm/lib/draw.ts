@@ -1,4 +1,16 @@
-import { gooseThreat, LATE_GOOSE_Y, opLabel, WORLD, type QuackstormState } from "@game-rules/quackstorm";
+import { gooseThreat, LATE_GOOSE_Y, opLabel, WORLD, type GateOp, type QuackstormState } from "@game-rules/quackstorm";
+
+/** Lily-pad fill by operation: unrevealed mystery eggs stay violet; a revealed
+ * subtractive gate is danger red so it never reads as a positive green gate. */
+export function gateColor(op: GateOp | null, revealed: boolean): string {
+  if (!revealed || !op) return "#7c3aed";
+  switch (op.kind) {
+    case "sub": return "#dc2626";
+    case "div": return "#d97706";
+    case "add":
+    case "mul": return "#15803d";
+  }
+}
 
 /**
  * Screen-space helpers: the 100x100 world maps to the whole canvas. Positions use
@@ -49,7 +61,7 @@ function drawGates(ctx: CanvasRenderingContext2D, c: ReturnType<typeof makeCtx>,
   for (const gate of state.gates) {
     const w = gate.span * 2;
     // lily pad
-    ctx.fillStyle = gate.revealed ? "#15803d" : "#7c3aed";
+    ctx.fillStyle = gateColor(gate.op, gate.revealed);
     ellipse(ctx, c, gate.x, gate.y, w / 2, 5);
     ctx.fillStyle = "rgba(255,255,255,0.12)";
     ellipse(ctx, c, gate.x, gate.y, w / 2 - 2, 4);
