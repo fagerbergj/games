@@ -9,7 +9,6 @@ export interface Player<View> {
   slot: number | null;
   send: Send<View> | null;
   away: boolean;
-  awayTimer?: ReturnType<typeof setTimeout>;
 }
 
 /**
@@ -24,6 +23,7 @@ export abstract class Room<Msg extends { type: string }, View> {
   /** When the last connection dropped; idle-room GC keys on it. */
   emptySince: number | null = null;
   protected disposed = false;
+  private readonly awayTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(readonly code: string, private readonly awayMs: number, private readonly parsers: Parsers<Msg>) {}
 
@@ -41,7 +41,7 @@ export abstract class Room<Msg extends { type: string }, View> {
     const existing = token ? this.players.get(token) : undefined;
     if (existing) {
       if (existing.send && existing.send !== send) existing.send({ type: "error", message: "signed in from another connection" });
-      clearTimeout(existing.awayTimer);
+      this.clearAwayTimer(existing.token);
       Object.assign(existing, { send, away: false });
     } else {
       const fresh = randomBytes(18).toString("base64url");
@@ -62,10 +62,12 @@ export abstract class Room<Msg extends { type: string }, View> {
     const p = this.players.get(token);
     if (!p || p.send !== send) return;
     p.send = null;
-    p.awayTimer = setTimeout(() => {
+    this.clearAwayTimer(p.token);
+    this.awayTimers.set(p.token, setTimeout(() => {
+      this.awayTimers.delete(p.token);
       p.away = true;
       this.afterChange();
-    }, this.awayMs);
+    }, this.awayMs));
     if (![...this.players.values()].some(q => q.send)) this.emptySince = Date.now();
     this.afterChange();
   }
@@ -97,7 +99,8 @@ export abstract class Room<Msg extends { type: string }, View> {
 
   dispose() {
     this.disposed = true;
-    for (const p of this.players.values()) clearTimeout(p.awayTimer);
+    for (const timer of this.awayTimers.values()) clearTimeout(timer);
+    this.awayTimers.clear();
   }
 
   protected ownerOf(slot: number): Player<View> | undefined {
@@ -110,8 +113,16 @@ export abstract class Room<Msg extends { type: string }, View> {
     return p === host || !host?.send;
   }
 
+  private clearAwayTimer(token: string) {
+    const timer = this.awayTimers.get(token);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      this.awayTimers.delete(token);
+    }
+  }
+
   private leave(p: Player<View>): null {
-    clearTimeout(p.awayTimer);
+    this.clearAwayTimer(p.token);
     this.release(p);
     this.players.delete(p.token);
     if (this.hostToken === p.token) this.hostToken = this.players.keys().next().value ?? null;

@@ -27,11 +27,14 @@ const EXPECTED_WS_ERROR_CODES = new Set([
   "WS_ERR_UNSUPPORTED_DATA_PAYLOAD_LENGTH",
 ]);
 
+const MAX_ROOM_CODE_ATTEMPTS = 1_000;
+
 export function newRoomCode(taken: { has(code: string): boolean }): string {
-  for (;;) {
+  for (let attempt = 0; attempt < MAX_ROOM_CODE_ATTEMPTS; attempt++) {
     const code = Array.from({ length: 6 }, () => ROOM_CODE_ALPHABET[randomInt(ROOM_CODE_ALPHABET.length)]).join("");
     if (!taken.has(code)) return code;
   }
+  throw new Error(`Failed to generate a unique room code after ${MAX_ROOM_CODE_ATTEMPTS} attempts`);
 }
 
 export function sweepIdleRooms(rooms: Map<string, AnyRoom>, now: number, idleMs: number) {
