@@ -15,7 +15,7 @@ interface EndCardProps {
  */
 export default function EndCard({ won, stars, isLastLevel, onReplay, onNext }: EndCardProps) {
   return (
-    <div className="absolute inset-0 rounded-xl bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center gap-4 p-6 text-center">
+    <div className="absolute inset-0 rounded-xl bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center gap-4 p-6 text-center select-none">
       <h2 className="text-3xl font-black" style={{ color: won ? "#fbbf24" : "#f87171" }}>
         {won ? "Keep Destroyed!" : "The Geese Got You"}
       </h2>

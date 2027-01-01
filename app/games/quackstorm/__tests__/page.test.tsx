@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { LEVELS } from "@game-rules/quackstorm";
 import QuackstormPage from "../page";
+import EndCard from "../components/end-card";
 
 // jsdom has no ResizeObserver (the canvas fit loop) — the fit callback only
 // writes canvas.width/height, so a no-op observer is a faithful stand-in.
@@ -51,6 +52,34 @@ test("picking a gate starts the level: the choice overlay goes away, the river s
   await waitFor(() => expect(screen.queryByText(`“${l1.narrator}”`)).not.toBeInTheDocument());
   expect(document.querySelector("canvas")).not.toBeNull(); // the river (and "How to play") remain
   expect(screen.getByText("How to play")).toBeInTheDocument();
+});
+
+test("the choice colours the subtractive gate red and states both consequences", () => {
+  render(<QuackstormPage />);
+  expect(screen.getByRole("button", { name: l1.choice[0].label }).style.backgroundColor).toBe("rgb(22, 163, 74)");
+  expect(screen.getByRole("button", { name: l1.choice[1].label }).style.backgroundColor).toBe("rgb(220, 38, 38)");
+  expect(screen.getByText("Multiplies the flock by 3")).toBeInTheDocument();
+  expect(screen.getByText("Eats the first 3; survivors turn angry and hit harder")).toBeInTheDocument();
+});
+
+test("How to play matches the actual gate values and mystery pool", () => {
+  render(<QuackstormPage />);
+  const panel = screen.getByText("How to play").parentElement!;
+  expect(panel.textContent).toContain("−10 appears only on Level 5");
+  expect(panel.textContent).toContain("×3");
+  expect(panel.textContent).toContain("never a");
+  expect(panel.textContent).toContain("÷2");
+  expect(panel.className).toContain("lg:flex-1");
+  expect(document.querySelector("main")!.className).toContain("lg:flex-row");
+});
+
+test("the canvas, choice overlay, and end card never select text on drag", () => {
+  const { unmount } = render(<QuackstormPage />);
+  expect(document.querySelector("canvas")!.classList).toContain("select-none");
+  expect(screen.getByText(`“${l1.narrator}”`).parentElement!.classList).toContain("select-none");
+  unmount();
+  const { container } = render(<EndCard won={false} stars={0} isLastLevel={false} onReplay={() => {}} onNext={() => {}} />);
+  expect((container.firstChild as HTMLElement).classList).toContain("select-none");
 });
 
 test("Restart returns to the choice for the same level", async () => {

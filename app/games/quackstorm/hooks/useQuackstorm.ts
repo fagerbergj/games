@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   chooseGate, createLevel, levelCount, setAim, setHolding, step,
-  type QuackstormState, type Phase,
+  type GateOp, type QuackstormState, type Phase,
 } from "@game-rules/quackstorm";
 import { drawGame } from "../lib/draw";
 
@@ -16,7 +16,7 @@ export interface QuackstormControls {
   level: number;
   levelCount: number;
   narrator: string;
-  choice: { label: string }[];
+  choice: { label: string; op: GateOp }[];
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   onPointerDown: (e: React.PointerEvent) => void;
   onPointerMove: (e: React.PointerEvent) => void;
@@ -35,7 +35,7 @@ export function useQuackstorm(): QuackstormControls {
   const [stars, setStars] = useState(0);
   const [level, setLevel] = useState(1);
   const [narrator, setNarrator] = useState("");
-  const [choice, setChoice] = useState<{ label: string }[]>([]);
+  const [choice, setChoice] = useState<{ label: string; op: GateOp }[]>([]);
 
   const start = useCallback((lvl: number) => {
     const clamped = Math.min(Math.max(lvl, 1), levelCount);
@@ -44,7 +44,7 @@ export function useQuackstorm(): QuackstormControls {
     setPhase("choice");
     setStars(0);
     setNarrator(stateRef.current.narrator);
-    setChoice(stateRef.current.choice.map((c) => ({ label: c.label })));
+    setChoice(stateRef.current.choice.map((c) => ({ label: c.label, op: c.op })));
   }, []);
 
   // The simulation: a fixed-step loop that advances the engine and paints the canvas.
