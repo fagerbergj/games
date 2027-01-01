@@ -1,6 +1,20 @@
 import { useState } from "react";
 import { usePopoverDismiss } from "../hooks/usePopoverDismiss";
 
+function WinLossSection() {
+  return (
+    <>
+      <h3 className="font-bold mt-4 mb-2 text-white">Win / loss</h3>
+      <p className="text-xs">
+        Win by filling every edge spot with its matching face card (Kings in the corners, Queens on the top and
+        bottom edges, Jacks on the left and right edges) — centre cards do not matter. You lose when the drawn card
+        has no legal spot (No Moves Available) or the deck runs out. On game over, Cheat reshuffles the deck and
+        drawn card and is counted.
+      </p>
+    </>
+  );
+}
+
 export default function RulesPopover() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -40,13 +54,13 @@ export default function RulesPopover() {
               type="button"
               onClick={requestClose}
               aria-label="Close rules"
-              className="text-zinc-500 hover:text-zinc-200 text-lg leading-none px-1"
+              className="min-w-9 min-h-9 inline-flex items-center justify-center text-zinc-500 hover:text-zinc-200 text-lg leading-none"
             >
               &times;
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               Corners (4 spots): <span className="text-red-400">Kings (K)</span>
             </div>
@@ -65,6 +79,8 @@ export default function RulesPopover() {
             empty spot — including temporarily on a face-card spot — and clear in pairs summing to 10 once the board
             is full.
           </p>
+
+          <WinLossSection />
 
           <h3 className="font-bold mt-4 mb-2 text-white">Empty cells</h3>
           <div className="space-y-1 text-xs">
@@ -97,7 +113,7 @@ export default function RulesPopover() {
               <span className="text-sky-400">●</span> Selected card
             </p>
             <p>
-              <span className="text-emerald-300">●</span> Valid pair partner
+              <span className="text-teal-300">●</span> Valid pair partner
             </p>
           </div>
           <p className="mt-2 text-xs text-zinc-500">Discard pairs summing to 10. 10s clear alone.</p>
