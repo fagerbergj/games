@@ -8,7 +8,7 @@ function BoardCell({ positions }: { positions: string[] }) {
   return <td className={CELL}>{positions.length === 0 ? "—" : positions.join(" ")}</td>;
 }
 
-export default function CardPlacementHint({ card, gameState }: { card: Card; gameState: GameState }) {
+export default function CardPlacementHint({ card, gameState, onClose }: { card: Card; gameState: GameState; onClose: () => void }) {
   const mine = getRankCounts(card.rank, gameState);
   const pairRank = getPairRank(card.rank);
   const pair = pairRank !== null ? getRankCounts(pairRank, gameState) : null;
@@ -16,6 +16,17 @@ export default function CardPlacementHint({ card, gameState }: { card: Card; gam
 
   return (
     <div className="bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-2 text-xs shadow-xl min-w-[160px]">
+      <div className="flex items-center justify-between mb-1">
+        <span className="text-zinc-500 font-normal">Placement hint</span>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close placement hint"
+          className="text-zinc-500 hover:text-zinc-200 text-base leading-none px-1"
+        >
+          &times;
+        </button>
+      </div>
       <table className="w-full">
         <thead>
           <tr>
