@@ -199,6 +199,44 @@ describe("placement", () => {
     expect(cell("Your fleet: placement", "H1")).toHaveAccessibleName("H1, water");
   });
 
+  test("clicking an occupied cell with another ship selected rejects the placement and keeps the placed ship", () => {
+    enter(createGame());
+    const grid = "Your fleet: placement";
+    fireEvent.click(cell(grid, "A1")); // carrier, horizontal A1-E1
+    fireEvent.click(screen.getByRole("button", { name: /battleship/ }));
+    fireEvent.click(cell(grid, "A1")); // occupied anchor
+    expect(screen.getByText(/Battleship can't be placed at A1/)).toBeInTheDocument();
+    expect(screen.getByText(/overlaps Carrier/)).toBeInTheDocument();
+    fireEvent.mouseLeave(screen.getByRole("grid", { name: grid }));
+    expect(cell(grid, "B1")).toHaveAccessibleName("B1, carrier");
+    expect(screen.getByRole("button", { name: /battleship/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("a free anchor whose footprint overlaps a placed ship is rejected", () => {
+    enter(createGame());
+    const grid = "Your fleet: placement";
+    fireEvent.click(cell(grid, "B2")); // carrier, horizontal B2-F2; battleship auto-selected
+    fireEvent.click(cell(grid, "A2")); // free anchor, footprint A2-E2 overlaps the carrier
+    expect(screen.getByText(/Battleship can't be placed at A2/)).toBeInTheDocument();
+    fireEvent.mouseLeave(screen.getByRole("grid", { name: grid }));
+    expect(cell(grid, "B2")).toHaveAccessibleName("B2, carrier");
+    expect(cell(grid, "A2")).toHaveAccessibleName("A2, water");
+  });
+
+  test("dragging a placed ship selects it, so clicking its cell picks it up", () => {
+    enter(createGame());
+    const grid = "Your fleet: placement";
+    const ships = screen.getByRole("list", { name: "Ships" });
+    fireEvent.click(within(ships).getByRole("button", { name: /destroyer/ }));
+    fireEvent.keyDown(cell(grid, "A1"), { key: "r" });
+    fireEvent.click(cell(grid, "A1")); // vertical destroyer on A1+A2
+    expect(cell(grid, "A2")).toHaveAccessibleName("A2, destroyer");
+    fireEvent.dragStart(within(ships).getByRole("button", { name: /destroyer/ }), { dataTransfer: { setData: () => {} } });
+    fireEvent.click(cell(grid, "A1"));
+    expect(cell(grid, "A1")).toHaveAccessibleName("A1, water");
+    expect(cell(grid, "A2")).toHaveAccessibleName("A2, water");
+  });
+
   test("Random then Ready sends a legal fleet", () => {
     const ws = enter(createGame());
     fireEvent.click(screen.getByRole("button", { name: "Random" }));
@@ -265,6 +303,69 @@ describe("battle", () => {
     expect(cell("Enemy board", "I2")).toHaveAccessibleName("I2, water");
     expect(cell("Your board", "A1")).toHaveAccessibleName("A1, carrier");
     expect(cell("Your board", "J10")).toHaveAccessibleName("J10, miss");
+  });
+
+  test("sinking a ship announces it to the shooter and shows it sunk in the fleet tracker", () => {
+    const ws = enter(playing());
+    expect(screen.queryByTestId("sunk-announcement")).toBeNull();
+    ws.push({ type: "state", room: snapshot(ok(fire(playing(), 0, [{ row: 0, col: 9 }])), 0) });
+    expect(screen.queryByTestId("sunk-announcement")).toBeNull(); // only one hit so far
+    const afterBob = ok(fire(ok(fire(playing(), 0, [{ row: 0, col: 9 }])), 1, [{ row: 9, col: 9 }]));
+    ws.push({ type: "state", room: snapshot(afterBob, 0) });
+    ws.push({ type: "state", room: snapshot(ok(fire(afterBob, 0, [{ row: 1, col: 9 }])), 0) });
+    expect(screen.getByTestId("sunk-announcement")).toHaveTextContent("You sank Bob's Destroyer!");
+    const enemy = screen.getByRole("list", { name: "Enemy fleet status" });
+    expect(within(enemy).getByText("Destroyer sunk")).toBeInTheDocument();
+    expect(within(enemy).getByText("Carrier afloat")).toBeInTheDocument();
+  });
+
+  test("sinking a ship announces it to the victim", () => {
+    const ws = enter(playing(), 1);
+    ws.push({ type: "state", room: snapshot(ok(fire(playing(), 0, [{ row: 0, col: 9 }])), 1) });
+    const afterBob = ok(fire(ok(fire(playing(), 0, [{ row: 0, col: 9 }])), 1, [{ row: 9, col: 9 }]));
+    ws.push({ type: "state", room: snapshot(afterBob, 1) });
+    ws.push({ type: "state", room: snapshot(ok(fire(afterBob, 0, [{ row: 1, col: 9 }])), 1) });
+    expect(screen.getByTestId("sunk-announcement")).toHaveTextContent("Your Destroyer was sunk!");
+    expect(within(screen.getByRole("list", { name: "Your fleet status" })).getByText("Destroyer sunk")).toBeInTheDocument();
+  });
+
+  test("misses show a large ring, and already-fired enemy cells are disabled", () => {
+    let g = playing();
+    g = ok(fire(g, 0, [{ row: 0, col: 8 }])); // hit on Bob's submarine
+    g = ok(fire(g, 1, [{ row: 9, col: 9 }])); // miss on Ann's board
+    g = ok(fire(g, 0, [{ row: 9, col: 9 }])); // miss on Bob's board
+    const ws = enter(g);
+    expect(cell("Enemy board", "I1")).toBeDisabled();
+    expect(cell("Enemy board", "J10")).toHaveTextContent("◯");
+    expect(cell("Enemy board", "J10")).toBeDisabled();
+    expect(cell("Enemy board", "J10")).toHaveClass("cursor-default");
+    expect(cell("Your board", "J10")).toHaveTextContent("◯");
+    expect(cell("Your board", "J10")).not.toBeDisabled(); // own board stays inspectable
+    const sentBefore = ws.sent.length;
+    fireEvent.click(cell("Enemy board", "J10"));
+    expect(ws.sent).toHaveLength(sentBefore);
+  });
+
+  test("arrow keys skip disabled enemy cells", () => {
+    enter(ok(fire(playing(), 0, [{ row: 0, col: 8 }]))); // I1 is a disabled hit
+    const h1 = cell("Enemy board", "H1");
+    h1.focus();
+    fireEvent.keyDown(h1, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(cell("Enemy board", "J1"));
+  });
+
+  test("the countdown resets to a fresh turn without dropping to 0s", () => {
+    vi.useFakeTimers();
+    try {
+      const ws = enter(playing());
+      expect(screen.getByRole("status")).toHaveTextContent("60s left");
+      act(() => { vi.advanceTimersByTime(59_000); });
+      expect(screen.getByRole("status")).toHaveTextContent("1s left");
+      ws.push({ type: "state", room: snapshot(ok(fire(playing(), 0, [{ row: 9, col: 9 }])), 0) });
+      expect(screen.getByRole("status")).toHaveTextContent("60s left");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("salvo: pick as many cells as you have ships afloat, then fire them together", () => {

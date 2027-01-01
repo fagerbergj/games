@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { BOARD_SIZE, type Coord } from "@game-rules/battleship";
 
 const COLS = "ABCDEFGHIJ";
@@ -8,13 +8,13 @@ const INDEXES = Array.from({ length: BOARD_SIZE }, (_, i) => i);
 export const cellName = ({ row, col }: Coord) => `${COLS[col]}${row + 1}`;
 
 const MOVES: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-const clamp = (n: number) => Math.min(BOARD_SIZE - 1, Math.max(0, n));
-
 export interface CellLook {
   /** Read after the cell name, e.g. "hit" or "carrier". */
   status: string;
   className: string;
   mark?: string;
+  /** Renders a native disabled, non-interactive button; arrow keys skip such cells. */
+  disabled?: boolean;
 }
 
 interface GridProps {
@@ -34,11 +34,34 @@ export default function Grid({ label, look, onActivate, onPoint, onDropShip, onK
   const [focus, setFocus] = useState<Coord>({ row: 0, col: 0 });
   const cells = useRef<(HTMLButtonElement | null)[]>([]);
 
+  // If the focused cell becomes disabled (e.g. the cell just fired on), move the roving focus on.
+  useEffect(() => {
+    if (!look(focus).disabled) return;
+    for (let i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+      const c = { row: Math.floor(i / BOARD_SIZE), col: i % BOARD_SIZE };
+      if (!look(c).disabled) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- relocate roving focus off a cell that just became disabled
+        setFocus(c);
+        cells.current[i]?.focus();
+        return;
+      }
+    }
+  }, [focus, look]);
+
+  const stepTo = (c: Coord, step: [number, number]): Coord => {
+    let next = { row: c.row + step[0], col: c.col + step[1] };
+    while (next.row >= 0 && next.row < BOARD_SIZE && next.col >= 0 && next.col < BOARD_SIZE) {
+      if (!look(next).disabled) return next;
+      next = { row: next.row + step[0], col: next.col + step[1] };
+    }
+    return c;
+  };
+
   const keyDown = (e: KeyboardEvent, c: Coord) => {
     const step = MOVES[e.key];
     if (step) {
       e.preventDefault();
-      const next = { row: clamp(c.row + step[0]), col: clamp(c.col + step[1]) };
+      const next = stepTo(c, step);
       setFocus(next);
       onPoint?.(next);
       cells.current[next.row * BOARD_SIZE + next.col]?.focus();
@@ -63,18 +86,19 @@ export default function Grid({ label, look, onActivate, onPoint, onDropShip, onK
           <span role="rowheader" className="self-center text-right pr-1 text-xs text-zinc-500">{row + 1}</span>
           {INDEXES.map(col => {
             const c = { row, col };
-            const { status, className, mark } = look(c);
+            const { status, className, mark, disabled } = look(c);
             const focused = focus.row === row && focus.col === col;
             return (
               <div key={col} role="gridcell" className="aspect-square">
                 <button type="button" ref={el => { cells.current[row * BOARD_SIZE + col] = el; }}
-                  tabIndex={focused ? 0 : -1} aria-label={`${cellName(c)}, ${status}`} aria-disabled={!onActivate}
-                  onClick={() => { setFocus(c); onActivate?.(c); }}
+                  disabled={disabled} tabIndex={focused && !disabled ? 0 : -1} aria-label={`${cellName(c)}, ${status}`}
+                  aria-disabled={disabled || !onActivate}
+                  onClick={() => { if (!disabled) { setFocus(c); onActivate?.(c); } }}
                   onFocus={() => { setFocus(c); onPoint?.(c); }} onMouseEnter={() => onPoint?.(c)}
                   onKeyDown={e => keyDown(e, c)}
                   onDragOver={onDropShip ? e => { e.preventDefault(); onPoint?.(c); } : undefined}
                   onDrop={onDropShip ? e => drop(e, c) : undefined}
-                  className={`w-full h-full rounded-sm text-xs font-bold flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400 ${className}`}>
+                  className={`w-full h-full rounded-sm text-xs font-bold flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400 ${disabled ? "cursor-default" : ""} ${className}`}>
                   {mark}
                 </button>
               </div>
