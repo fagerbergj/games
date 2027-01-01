@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Chip from "./chip"
 import ChipStack from "./chip-stack"
 import { CHIP_DENOMINATIONS } from "../lib/chips"
@@ -12,6 +12,8 @@ interface Props {
   /** seat.lastWager — prefilled as an uncommitted suggestion when it still fits the bankroll. */
   lastWager: number;
   onBet: (amount: number) => void;
+  /** Reports the uncommitted staged wager so the bankroll pill can show available funds. */
+  onStagedWagerChange?: (amount: number) => void;
   /** Count trigger, rendered beside the chip row rather than floating on its own. */
   countTrigger?: React.ReactNode;
 }
@@ -21,9 +23,13 @@ interface Props {
  * (prefilled from last hand's wager, or built up chip by chip) is what commits — tap it.
  * Mounts fresh each hand, so the uncommitted wager resets for free.
  */
-export default function BettingControls({ bankroll, pendingBet, lastWager, onBet, countTrigger }: Props) {
+export default function BettingControls({ bankroll, pendingBet, lastWager, onBet, onStagedWagerChange, countTrigger }: Props) {
   const staged = lastWager > 0 && lastWager <= bankroll ? lastWager : 0;
   const [wager, setWager] = useState(staged);
+
+  useEffect(() => {
+    onStagedWagerChange?.(wager);
+  }, [wager, onStagedWagerChange]);
 
   if (pendingBet > 0) {
     return (

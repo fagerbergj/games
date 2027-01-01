@@ -28,6 +28,7 @@ interface Props {
   houseRules: HouseRules;
   trueCount: number;
   onPlaceBet: (amount: number) => void;
+  onStagedWagerChange?: (amount: number) => void;
   onHit: () => void;
   onStand: () => void;
   onDouble: () => void;
@@ -50,13 +51,14 @@ interface Props {
   onCloseCount: () => void;
 }
 
-function BettingArea({ seat, countTrigger, onPlaceBet, onBuyBackIn }: {
-  seat: Seat; countTrigger: ReactNode; onPlaceBet: (amount: number) => void; onBuyBackIn: () => void
+function BettingArea({ seat, countTrigger, onPlaceBet, onStagedWagerChange, onBuyBackIn }: {
+  seat: Seat; countTrigger: ReactNode; onPlaceBet: (amount: number) => void; onStagedWagerChange?: (amount: number) => void; onBuyBackIn: () => void
 }) {
   if (seat.bankroll >= MIN_CHIP_DENOMINATION) {
     return (
       <BettingControls
         bankroll={seat.bankroll} pendingBet={seat.pendingBet} lastWager={seat.lastWager} onBet={onPlaceBet}
+        onStagedWagerChange={onStagedWagerChange}
         countTrigger={countTrigger}
       />
     );
@@ -155,7 +157,7 @@ export default function ActionArea(props: Props) {
   ) : null;
 
   if (phase === "betting") {
-    return <BettingArea seat={seat} countTrigger={countTrigger} onPlaceBet={props.onPlaceBet} onBuyBackIn={props.onBuyBackIn} />;
+    return <BettingArea seat={seat} countTrigger={countTrigger} onPlaceBet={props.onPlaceBet} onStagedWagerChange={props.onStagedWagerChange} onBuyBackIn={props.onBuyBackIn} />;
   }
   if (phase === "insurance") {
     return (

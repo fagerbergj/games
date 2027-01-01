@@ -84,13 +84,28 @@ describe("exactly one deal-again-style control at result", () => {
     expect(screen.getAllByRole("button", { name: "New Round" })).toHaveLength(1);
   });
 
-  test("header New Hand is available mid-hand, where there is no other reset control", () => {
-    setDeck([8, 4, 7, 5]);
+  test("no New Hand header button during a live hand, so a hand cannot be silently forfeited", () => {
+    setDeck([8, 4, 7, 5, 9]);
     render(<GamePage />);
     placeBetViaChips(50);
     flush();
 
-    expect(screen.getByRole("button", { name: "New Hand" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hit" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New Hand" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Stand" }));
+    expect(screen.getByText(/dealer is drawing/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New Hand" })).not.toBeInTheDocument();
+  });
+
+  test("no New Hand header button during the insurance phase", () => {
+    setDeck([10, 6, 1, 9]); // dealer shows an ace, hole card is not a ten-value
+    render(<GamePage />);
+    placeBetViaChips(100);
+    flush();
+
+    expect(screen.getByText(/insurance — dealer shows an ace/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New Hand" })).not.toBeInTheDocument();
   });
 
   test("New Round renders in the seat's action zone, the same spot Hit/Stand occupied", () => {
@@ -321,7 +336,14 @@ describe("card count moved to a popover beside the seat's own controls", () => {
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     const panelText = screen.getByText(/hidden — count it yourself/i);
-    expect(panelText.closest(".absolute")).not.toBeNull();
+    const panel = panelText.closest(".absolute");
+    expect(panel).not.toBeNull();
+    // Opens below the trigger, so it never covers the bet circle above it. Its
+    // horizontal position is measured and clamped into the viewport (see
+    // clampPopoverLeft), not left to a blind right-0 anchor.
+    expect(panel!.className).toMatch(/top-full/);
+    expect(panel!.className).not.toMatch(/bottom-full/);
+    expect((panel as HTMLElement).style.left).not.toBe("");
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -337,6 +359,17 @@ describe("card count moved to a popover beside the seat's own controls", () => {
     expect(screen.getByRole("button", { name: "Hit" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Card count" }));
     expect(screen.getByText(/hidden — count it yourself/i)).toBeInTheDocument();
+  });
+
+  test("the × button closes the count popover", () => {
+    render(<GamePage />);
+    const trigger = screen.getByRole("button", { name: "Card count" });
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close card count" }));
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(/hidden — count it yourself/i)).not.toBeInTheDocument();
   });
 
   test("Escape closes the count popover", () => {
@@ -366,6 +399,38 @@ describe("card count moved to a popover beside the seat's own controls", () => {
     expect(screen.getAllByText(/hidden — count it yourself/i)).toHaveLength(1);
     expect(triggers[0]).toHaveAttribute("aria-expanded", "false");
     expect(triggers[1]).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
+describe("bankroll pill shows available funds, not just the settled total", () => {
+  test("staging chips reduces the displayed bankroll and labels the staged amount", () => {
+    render(<GamePage />);
+    expect(screen.getByTestId("bankroll-amount")).toHaveTextContent("$500");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add $25 chip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add $25 chip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add $5 chip" }));
+
+    expect(screen.getByTestId("bankroll-amount")).toHaveTextContent("$445");
+    expect(screen.getByText(/· \$55 staged/)).toBeInTheDocument();
+  });
+
+  test("a dealt hand shows available funds with the live bet reserved", () => {
+    setDeck([8, 4, 7, 5]);
+    render(<GamePage />);
+    placeBetViaChips(50);
+    flush();
+
+    expect(screen.getByTestId("bankroll-amount")).toHaveTextContent("$450");
+    expect(screen.getByText(/· \$50 bet/)).toBeInTheDocument();
+  });
+
+  test("at result the settled total shows with no reserved label", () => {
+    dealToResult([9, 8], 7, 6, [9], 50); // player 17, dealer busts — wins $50
+    flush();
+
+    expect(screen.getByTestId("bankroll-amount")).toHaveTextContent("$550");
+    expect(screen.queryByText(/· \$50/)).not.toBeInTheDocument();
   });
 });
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import type { Card, HouseRules, Seat, TablePhase } from "@game-rules/blackjack"
 import PlayerHand from "./player-hand"
 import ActionArea from "./action-area"
@@ -52,6 +53,17 @@ interface Props {
   readOnly?: boolean
 }
 
+/** Funds reserved this round; at "result" the bankroll already includes settlement. */
+function committedFunds(seat: Seat, phase: TablePhase): number {
+  if (phase === "result") return 0;
+  return seat.pendingBet + seat.hands.reduce((sum, h) => sum + h.bet, 0) + (seat.insurance?.bet ?? 0);
+}
+
+/** Only a live betting screen can stage a wager; a stale value must never leak into play. */
+function displayedStagedWager(phase: TablePhase, pendingBet: number, stagedWager: number): number {
+  return phase === "betting" && pendingBet === 0 ? stagedWager : 0;
+}
+
 const SETTLE_VARIANT: Record<string, "win" | "loss" | "push"> = {
   win: "win", blackjack: "win", "even-money": "win", loss: "loss", surrender: "loss", push: "push",
 };
@@ -63,11 +75,15 @@ export default function SeatPanel({
   runningCount, decksRemaining, lastCountedCard, countVisible, onToggleCountVisible, justReshuffled,
   countOpen, onToggleCount, onCloseCount, readOnly = false,
 }: Props) {
+  const committed = committedFunds(seat, phase);
+  const [stagedWager, setStagedWager] = useState(0);
+  const staged = displayedStagedWager(phase, seat.pendingBet, stagedWager);
+
   return (
     <div className={`bg-white/5 border rounded-2xl p-3 sm:p-4 flex flex-col items-center gap-2 ${isActiveSeat ? "border-yellow-500" : "border-white/10"}`}>
       <div className="flex items-center justify-between w-full gap-2">
         <span className="text-zinc-200 text-sm font-semibold uppercase tracking-wide">{seat.label}</span>
-        <BankrollTray bankroll={seat.bankroll} />
+        <BankrollTray bankroll={seat.bankroll} committed={committed} staged={staged} />
       </div>
 
       {/* Betting reserves the same card-row footprint a dealt hand will use (ghost cards,
@@ -108,6 +124,7 @@ export default function SeatPanel({
           houseRules={houseRules}
           trueCount={trueCount}
           onPlaceBet={onPlaceBet}
+          onStagedWagerChange={setStagedWager}
           onHit={onHit} onStand={onStand} onDouble={onDouble} onSplit={onSplit} onSurrender={onSurrender}
           onTakeInsurance={onTakeInsurance} onDeclineInsurance={onDeclineInsurance} onTakeEvenMoney={onTakeEvenMoney}
           onBuyBackIn={onBuyBackIn}

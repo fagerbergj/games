@@ -30,23 +30,14 @@ export default function GamePage() {
 
   const { phase, seats, dealerHand, activeSeatIndex, houseRules } = state;
   const dealerHasBlackjack = phase === "result" && isBlackjack(dealerHand);
-  // Mid-hand only -- at result the New Round button below is the one canonical reset control.
-  const showHeaderReset = phase === "insurance" || phase === "playerTurns" || phase === "dealerTurn";
+  // No header reset: discarding a live hand silently forfeits it, so the only
+  // reset is the New Round button in the seat's action zone at result.
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
       <header className="bg-zinc-900 border-b border-zinc-800 p-2">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <h1 className="text-xl font-bold text-green-400">Blackjack</h1>
-          {showHeaderReset && (
-            <button
-              type="button"
-              onClick={resetRound}
-              className="bg-zinc-800 hover:bg-zinc-700 text-white px-3 py-1 rounded-lg text-sm"
-            >
-              New Hand
-            </button>
-          )}
         </div>
       </header>
 

@@ -8,19 +8,30 @@ interface Props {
   lastCountedCard?: { card: Card; delta: number }
   visible: boolean
   onToggle: () => void
+  onClose: () => void
   justReshuffled: boolean
 }
 
 export default function CountPanel({
-  runningCount, trueCountValue, decksLeft, lastCountedCard, visible, onToggle, justReshuffled,
+  runningCount, trueCountValue, decksLeft, lastCountedCard, visible, onToggle, onClose, justReshuffled,
 }: Props) {
   return (
     <div className="text-xs bg-zinc-900/95 border border-white/10 rounded-lg px-3 py-2 w-full max-w-xs shadow-2xl">
       <div className="flex items-center justify-between gap-3">
         <span className="text-zinc-400 font-semibold">Card count (Hi-Lo)</span>
-        <button type="button" onClick={onToggle} className="text-zinc-400 hover:text-zinc-200 underline">
-          {visible ? "Hide" : "Reveal"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onToggle} className="text-zinc-400 hover:text-zinc-200 underline">
+            {visible ? "Hide" : "Reveal"}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close card count"
+            className="text-zinc-500 hover:text-zinc-200 text-lg leading-none px-1"
+          >
+            &times;
+          </button>
+        </div>
       </div>
 
       {justReshuffled && <p className="mt-1 text-yellow-400">Shoe reshuffled — count reset.</p>}
