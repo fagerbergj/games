@@ -70,6 +70,26 @@ describe("PileCounters popovers", () => {
     expect(panel!.className).toContain("overflow-y-auto");
   });
 
+  it("keeps pile buttons above the backdrop so the other pile is clickable while open", () => {
+    render(<PileCounters gameState={gameState()} />);
+    expect(screen.getByRole("button", { name: /^Deck:/ })).toHaveClass("relative", "z-20");
+    expect(screen.getByRole("button", { name: /^Discard:/ })).toHaveClass("relative", "z-20");
+  });
+
+  it("returns focus to the pile trigger on Escape and on the close button", () => {
+    render(<PileCounters gameState={gameState()} />);
+    const deckButton = screen.getByRole("button", { name: /^Deck:/ });
+    fireEvent.click(deckButton);
+    deckButton.focus();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(deckButton).toHaveFocus();
+
+    const discardButton = screen.getByRole("button", { name: /^Discard:/ });
+    fireEvent.click(discardButton);
+    fireEvent.click(screen.getByRole("button", { name: "Close Discard Pile" }));
+    expect(discardButton).toHaveFocus();
+  });
+
   it("toggles the same pile closed and switches between piles", () => {
     render(<PileCounters gameState={gameState()} />);
     const deckButton = screen.getByRole("button", { name: /^Deck:/ });

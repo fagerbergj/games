@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Card, GameState } from "../lib/types";
 import { getCardCounts } from "../lib/positions";
 
@@ -27,13 +27,14 @@ function PileTable({ cards }: { cards: Card[] }) {
   );
 }
 
-function PileButton({ label, count, open, onClick }: { label: string; count: number; open: boolean; onClick: () => void }) {
+function PileButton({ label, count, open, onClick, buttonRef }: { label: string; count: number; open: boolean; onClick: () => void; buttonRef: RefObject<HTMLButtonElement | null> }) {
   return (
     <button
+      ref={buttonRef}
       type="button"
       aria-expanded={open}
       onClick={onClick}
-      className={`text-zinc-400 text-sm px-3 py-1 rounded-full transition-colors ${open ? "bg-zinc-600" : "bg-zinc-800 hover:bg-zinc-700"}`}
+      className={`relative z-20 text-zinc-400 text-sm px-3 py-1 rounded-full transition-colors ${open ? "bg-zinc-600" : "bg-zinc-800 hover:bg-zinc-700"}`}
     >
       {label}: <span className="font-bold text-white">{count}</span>
     </button>
@@ -42,22 +43,33 @@ function PileButton({ label, count, open, onClick }: { label: string; count: num
 
 export default function PileCounters({ gameState }: { gameState: GameState }) {
   const [expanded, setExpanded] = useState<Pile | null>(null);
+  const deckButtonRef = useRef<HTMLButtonElement>(null);
+  const discardButtonRef = useRef<HTMLButtonElement>(null);
   const toggle = (pile: Pile) => setExpanded(expanded === pile ? null : pile);
+
+  // Escape and the close button return focus to the pile that was open, matching
+  // the hand hint's usePopoverDismiss. Backdrop (outside) clicks do not refocus:
+  // they have their own target.
+  const closeAndRefocus = useCallback(() => {
+    if (!expanded) return;
+    setExpanded(null);
+    (expanded === "deck" ? deckButtonRef : discardButtonRef).current?.focus();
+  }, [expanded]);
 
   useEffect(() => {
     if (!expanded) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setExpanded(null);
+      if (e.key === "Escape") closeAndRefocus();
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [expanded]);
+  }, [expanded, closeAndRefocus]);
 
   return (
     <div className="flex items-center justify-center gap-3 mb-2 relative">
       {expanded && <div className="fixed inset-0 z-10" onClick={() => setExpanded(null)} />}
-      <PileButton label="Deck" count={gameState.deck.length} open={expanded === "deck"} onClick={() => toggle("deck")} />
-      <PileButton label="Discard" count={gameState.discardPile.length} open={expanded === "discard"} onClick={() => toggle("discard")} />
+      <PileButton label="Deck" count={gameState.deck.length} open={expanded === "deck"} onClick={() => toggle("deck")} buttonRef={deckButtonRef} />
+      <PileButton label="Discard" count={gameState.discardPile.length} open={expanded === "discard"} onClick={() => toggle("discard")} buttonRef={discardButtonRef} />
       {gameState.cheatCount > 0 && (
         <span className="bg-red-900/60 text-red-300 text-sm px-3 py-1 rounded-full">
           Cheats: <span className="font-bold">{gameState.cheatCount}</span>
@@ -69,7 +81,7 @@ export default function PileCounters({ gameState }: { gameState: GameState }) {
             <span className="text-white font-bold text-sm text-left">{expanded === "deck" ? "Deck" : "Discard Pile"}</span>
             <button
               type="button"
-              onClick={() => setExpanded(null)}
+              onClick={closeAndRefocus}
               aria-label={`Close ${expanded === "deck" ? "Deck" : "Discard Pile"}`}
               className="text-zinc-500 hover:text-zinc-200 text-lg leading-none px-1"
             >
