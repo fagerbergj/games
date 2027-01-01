@@ -49,10 +49,12 @@ interface Props {
   countOpen: boolean;
   onToggleCount: () => void;
   onCloseCount: () => void;
+  /** Multi-seat table: tighter betting-control spacing (see SeatPanel). */
+  compact?: boolean;
 }
 
-function BettingArea({ seat, countTrigger, onPlaceBet, onStagedWagerChange, onBuyBackIn }: {
-  seat: Seat; countTrigger: ReactNode; onPlaceBet: (amount: number) => void; onStagedWagerChange?: (amount: number) => void; onBuyBackIn: () => void
+function BettingArea({ seat, countTrigger, onPlaceBet, onStagedWagerChange, onBuyBackIn, compact }: {
+  seat: Seat; countTrigger: ReactNode; onPlaceBet: (amount: number) => void; onStagedWagerChange?: (amount: number) => void; onBuyBackIn: () => void; compact?: boolean
 }) {
   if (seat.bankroll >= MIN_CHIP_DENOMINATION) {
     return (
@@ -60,6 +62,7 @@ function BettingArea({ seat, countTrigger, onPlaceBet, onStagedWagerChange, onBu
         bankroll={seat.bankroll} pendingBet={seat.pendingBet} lastWager={seat.lastWager} onBet={onPlaceBet}
         onStagedWagerChange={onStagedWagerChange}
         countTrigger={countTrigger}
+        compact={compact}
       />
     );
   }
@@ -157,7 +160,7 @@ export default function ActionArea(props: Props) {
   ) : null;
 
   if (phase === "betting") {
-    return <BettingArea seat={seat} countTrigger={countTrigger} onPlaceBet={props.onPlaceBet} onStagedWagerChange={props.onStagedWagerChange} onBuyBackIn={props.onBuyBackIn} />;
+    return <BettingArea seat={seat} countTrigger={countTrigger} onPlaceBet={props.onPlaceBet} onStagedWagerChange={props.onStagedWagerChange} onBuyBackIn={props.onBuyBackIn} compact={props.compact} />;
   }
   if (phase === "insurance") {
     return (
