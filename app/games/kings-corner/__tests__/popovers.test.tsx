@@ -138,7 +138,7 @@ describe("hand-card placement hint", () => {
 describe("drag text selection", () => {
   it("marks the board and cards select-none", () => {
     const { container: boardContainer } = render(
-      <Board gameState={gameState({ drawnCard: undefined })} isDiscardHighlighted={() => false} onCellClick={vi.fn()} />
+      <Board gameState={gameState({ drawnCard: undefined })} isSelected={() => false} isPairCandidate={() => false} onCellClick={vi.fn()} />
     );
     expect(boardContainer.firstChild).toHaveClass("select-none");
 
