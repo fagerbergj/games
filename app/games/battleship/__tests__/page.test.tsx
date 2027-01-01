@@ -212,6 +212,36 @@ describe("placement", () => {
     expect(screen.getByRole("button", { name: /battleship/ })).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("pointerdown + click on an occupied cell with an auto-selected ship rejects and keeps the placed ship", () => {
+    enter(createGame());
+    const grid = "Your fleet: placement";
+    fireEvent.click(cell(grid, "C1")); // carrier C1-G1; battleship auto-selected, no ship-list click
+    fireEvent.pointerDown(cell(grid, "C1"));
+    fireEvent.click(cell(grid, "C1")); // occupied anchor
+    expect(screen.getByText(/Battleship can't be placed at C1/)).toBeInTheDocument();
+    expect(screen.getByText(/overlaps Carrier/)).toBeInTheDocument();
+    fireEvent.pointerDown(cell(grid, "D1"));
+    fireEvent.click(cell(grid, "D1")); // occupied non-anchor cell
+    expect(screen.getByText(/Battleship can't be placed at D1/)).toBeInTheDocument();
+    fireEvent.mouseLeave(screen.getByRole("grid", { name: grid }));
+    expect(cell(grid, "C1")).toHaveAccessibleName("C1, carrier");
+    expect(cell(grid, "D1")).toHaveAccessibleName("D1, carrier");
+    expect(screen.getByRole("button", { name: /battleship/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("pointerdown + click on an occupied cell with an explicitly selected ship also rejects", () => {
+    enter(createGame());
+    const grid = "Your fleet: placement";
+    fireEvent.click(cell(grid, "A1")); // carrier, horizontal A1-E1
+    fireEvent.click(screen.getByRole("button", { name: /battleship/ }));
+    fireEvent.pointerDown(cell(grid, "A1"));
+    fireEvent.click(cell(grid, "A1")); // occupied anchor
+    expect(screen.getByText(/Battleship can't be placed at A1/)).toBeInTheDocument();
+    fireEvent.mouseLeave(screen.getByRole("grid", { name: grid }));
+    expect(cell(grid, "B1")).toHaveAccessibleName("B1, carrier");
+    expect(screen.getByRole("button", { name: /battleship/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("a free anchor whose footprint overlaps a placed ship is rejected", () => {
     enter(createGame());
     const grid = "Your fleet: placement";
@@ -237,6 +267,22 @@ describe("placement", () => {
     expect(cell(grid, "A2")).toHaveAccessibleName("A2, water");
   });
 
+  test("ship buttons reserve a checkmark slot before and after Random, so the list does not rewrap", () => {
+    enter(createGame());
+    const ships = screen.getByRole("list", { name: "Ships" });
+    const marks = () => within(ships).getAllByRole("button").map(b => b.querySelector("span"));
+    expect(marks()).toHaveLength(FLEET.length);
+    for (const mark of marks()) {
+      expect(mark).toHaveTextContent("✓");
+      expect(mark).toHaveClass("invisible"); // reserved, but not shown, before any ship is placed
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Random" }));
+    for (const mark of marks()) {
+      expect(mark).toHaveTextContent("✓");
+      expect(mark).not.toHaveClass("invisible");
+    }
+  });
+
   test("Random then Ready sends a legal fleet", () => {
     const ws = enter(createGame());
     fireEvent.click(screen.getByRole("button", { name: "Random" }));
@@ -255,6 +301,7 @@ describe("placement", () => {
     fireEvent.click(cell(grid, "A1")); // vertical destroyer on A1+A2
     expect(cell(grid, "A2")).toHaveAccessibleName("A2, destroyer");
     fireEvent.keyDown(cell(grid, "A1"), { key: "r" }); // back to horizontal
+    fireEvent.dragStart(within(ships).getByRole("button", { name: /destroyer/ }), { dataTransfer: { setData: () => {} } }); // select it to move it
     fireEvent.click(cell(grid, "A1"));
     expect(cell(grid, "A1")).toHaveAccessibleName("A1, water");
     expect(cell(grid, "A2")).toHaveAccessibleName("A2, water");
@@ -307,13 +354,14 @@ describe("battle", () => {
 
   test("sinking a ship announces it to the shooter and shows it sunk in the fleet tracker", () => {
     const ws = enter(playing());
+    expect(screen.getByTestId("sunk-announcement-slot")).toBeInTheDocument(); // reserved before any sink, so boards do not jump
     expect(screen.queryByTestId("sunk-announcement")).toBeNull();
     ws.push({ type: "state", room: snapshot(ok(fire(playing(), 0, [{ row: 0, col: 9 }])), 0) });
     expect(screen.queryByTestId("sunk-announcement")).toBeNull(); // only one hit so far
     const afterBob = ok(fire(ok(fire(playing(), 0, [{ row: 0, col: 9 }])), 1, [{ row: 9, col: 9 }]));
     ws.push({ type: "state", room: snapshot(afterBob, 0) });
     ws.push({ type: "state", room: snapshot(ok(fire(afterBob, 0, [{ row: 1, col: 9 }])), 0) });
-    expect(screen.getByTestId("sunk-announcement")).toHaveTextContent("You sank Bob's Destroyer!");
+    expect(within(screen.getByTestId("sunk-announcement-slot")).getByTestId("sunk-announcement")).toHaveTextContent("You sank Bob's Destroyer!");
     const enemy = screen.getByRole("list", { name: "Enemy fleet status" });
     expect(within(enemy).getByText("Destroyer sunk")).toBeInTheDocument();
     expect(within(enemy).getByText("Carrier afloat")).toBeInTheDocument();

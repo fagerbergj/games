@@ -119,11 +119,13 @@ function BattleHeader({ statusText, seconds, announcement, myTurn, shotsAllowed,
         {statusText}
         {seconds !== null && <span className="ml-2 text-sm font-normal text-zinc-400">{seconds}s left</span>}
       </p>
-      {announcement && (
-        <p role="status" aria-live="polite" data-testid="sunk-announcement" className="text-base font-bold text-red-300 text-center">
-          {announcement}
-        </p>
-      )}
+      <div data-testid="sunk-announcement-slot" className="flex h-6 items-center justify-center">
+        {announcement && (
+          <p role="status" aria-live="polite" data-testid="sunk-announcement" className="text-base leading-6 font-bold text-red-300 text-center">
+            {announcement}
+          </p>
+        )}
+      </div>
       {myTurn && shotsAllowed > 1 && (
         <button type="button" disabled={aim.length !== shotsAllowed} onClick={() => onFire(aim)}
           className={`${BUTTON} bg-red-600 hover:bg-red-700 text-white`}>
