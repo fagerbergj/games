@@ -338,10 +338,12 @@ describe("card count moved to a popover beside the seat's own controls", () => {
     const panelText = screen.getByText(/hidden — count it yourself/i);
     const panel = panelText.closest(".absolute");
     expect(panel).not.toBeNull();
-    // Opens below the trigger, right-anchored, so it never covers the bet circle above it.
+    // Opens below the trigger, so it never covers the bet circle above it. Its
+    // horizontal position is measured and clamped into the viewport (see
+    // clampPopoverLeft), not left to a blind right-0 anchor.
     expect(panel!.className).toMatch(/top-full/);
-    expect(panel!.className).toMatch(/right-0/);
     expect(panel!.className).not.toMatch(/bottom-full/);
+    expect((panel as HTMLElement).style.left).not.toBe("");
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "false");
