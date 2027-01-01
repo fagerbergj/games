@@ -55,6 +55,8 @@ export function useDiscardSelection(
 
   const isSelected = (row: number, col: number) => selected?.row === row && selected.col === col;
   const isPairCandidate = (row: number, col: number) => candidates.some((p) => p.row === row && p.col === col);
+  // Derived from the same candidates select() computed, so the banner never rescans the grid.
+  const hasPartner = candidates.length > 0;
 
-  return { selected, click, clear, isSelected, isPairCandidate };
+  return { selected, click, clear, isSelected, isPairCandidate, hasPartner };
 }

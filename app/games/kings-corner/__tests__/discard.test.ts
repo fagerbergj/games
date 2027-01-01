@@ -41,6 +41,7 @@ describe("useDiscardSelection", () => {
     expect(result.current.isSelected(0, 0)).toBe(true);
     expect(result.current.isPairCandidate(0, 1)).toBe(true);
     expect(result.current.isPairCandidate(0, 0)).toBe(false);
+    expect(result.current.hasPartner).toBe(true);
 
     act(() => { result.current.click(0, 1); });
     expect(result.current.gameState!.grid[0][0]).toBeNull();
@@ -101,11 +102,24 @@ describe("useDiscardSelection", () => {
     // A lone 5 has no partner, but the selection itself must still be visible.
     expect(result.current.isSelected(0, 0)).toBe(true);
     expect(result.current.isPairCandidate(0, 1)).toBe(false);
+    expect(result.current.hasPartner).toBe(false);
 
     act(() => { result.current.click(0, 1); });
     expect(result.current.selected).toEqual({ row: 0, col: 1 });
     expect(result.current.isPairCandidate(0, 2)).toBe(true);
+    expect(result.current.hasPartner).toBe(true);
     expect(result.current.gameState!.discardPile).toHaveLength(0);
+  });
+
+  it("reports no partner for a 3+7 board until the 3 is selected", () => {
+    const grid = emptyGrid();
+    grid[1][1] = card(3, "three");
+    grid[2][2] = card(7, "seven");
+    const { result } = harness(stateWith(grid));
+    expect(result.current.hasPartner).toBe(false);
+
+    act(() => { result.current.click(1, 1); });
+    expect(result.current.hasPartner).toBe(true);
   });
 
   it("ignores face cards, empty cells, and clicks outside the cleared-grid phase", () => {

@@ -5,7 +5,7 @@ import { getPairRank, getRankCounts } from "../lib/positions";
 const CELL = "py-1 px-3 text-center text-sm font-bold text-white";
 
 function BoardCell({ positions }: { positions: string[] }) {
-  return <td className={CELL}>{positions.length === 0 ? "—" : positions.join(" ")}</td>;
+  return <td className={CELL}>{positions.length === 0 ? "None" : positions.join(" ")}</td>;
 }
 
 export default function CardPlacementHint({ card, gameState, onClose }: { card: Card; gameState: GameState; onClose: () => void }) {
@@ -31,8 +31,8 @@ export default function CardPlacementHint({ card, gameState, onClose }: { card: 
         <thead>
           <tr>
             <th className="pb-1 text-left text-zinc-500 font-normal"></th>
-            <th className="pb-1 px-3 text-center text-zinc-300 font-bold">{getCardSymbol(card.rank)}</th>
-            {pairSymbol && <th className="pb-1 px-3 text-center text-zinc-400 font-normal">pair ({pairSymbol})</th>}
+            <th className="pb-1 px-3 text-center text-zinc-300 font-bold">This card ({getCardSymbol(card.rank)})</th>
+            {pairSymbol && <th className="pb-1 px-3 text-center text-zinc-400 font-normal">Pair ({pairSymbol})</th>}
           </tr>
         </thead>
         <tbody>
@@ -43,8 +43,8 @@ export default function CardPlacementHint({ card, gameState, onClose }: { card: 
           </tr>
           <tr className="border-t border-zinc-700">
             <td className="py-1 pr-3 text-zinc-500">Discard</td>
-            <td className={CELL}>{mine.discard || "—"}</td>
-            {pair && <td className={CELL}>{pair.discard || "—"}</td>}
+            <td className={CELL}>{mine.discard}</td>
+            {pair && <td className={CELL}>{pair.discard}</td>}
           </tr>
           <tr className="border-t border-zinc-700">
             <td className="py-1 pr-3 text-zinc-500">Deck</td>

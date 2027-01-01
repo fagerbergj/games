@@ -28,9 +28,9 @@ export default function Board({ gameState, isSelected, isPairCandidate, onCellCl
         row.map((cell, colIndex) => {
           // Exactly one ring per cell: discard selection takes precedence over the edge ring.
           const selectionClass = isSelected(rowIndex, colIndex)
-            ? "ring-4 ring-yellow-300"
+            ? "ring-4 ring-sky-400"
             : isPairCandidate(rowIndex, colIndex)
-              ? "ring-2 ring-amber-300"
+              ? "ring-2 ring-emerald-300"
               : "";
           const ringClass = selectionClass || getCardHighlightClass(cell, rowIndex, colIndex);
           return (

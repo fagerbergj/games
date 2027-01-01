@@ -70,7 +70,8 @@ describe("Board discard selection rings", () => {
     );
     const selected = cells(container)[0];
     expect(selected.className).toContain("ring-4");
-    expect(selected.className).toContain("ring-yellow-300");
+    expect(selected.className).toContain("ring-sky-400");
+    expect(selected.className).not.toContain("ring-yellow-300");
     expect(selected.className).not.toContain("ring-green-400");
   });
 
@@ -86,7 +87,8 @@ describe("Board discard selection rings", () => {
       />,
     );
     const candidate = cells(container)[1];
-    expect(candidate.className).toContain("ring-amber-300");
+    expect(candidate.className).toContain("ring-emerald-300");
+    expect(candidate.className).not.toContain("ring-amber-300");
     expect(candidate.className).not.toContain("ring-amber-400");
   });
 });

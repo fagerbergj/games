@@ -2,6 +2,8 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import PileCounters from "../components/pile-counters";
 import Board from "../components/board";
 import CardComponent from "../components/card";
+import CardPlacementHint from "../components/placement-hint";
+import RulesPopover from "../components/rules-popover";
 import GamePage from "../page";
 import type { Card, GameState } from "../lib/types";
 
@@ -85,6 +87,79 @@ describe("PileCounters popovers", () => {
   });
 });
 
+describe("header Rules popover", () => {
+  function openRules() {
+    render(<RulesPopover />);
+    const trigger = screen.getByRole("button", { name: "Rules" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    return trigger;
+  }
+
+  it("opens with the full legend and viewport constraints", () => {
+    const trigger = openRules();
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Close rules" })).toBeInTheDocument();
+    expect(screen.getByText(/Green — valid placement for the drawn card/)).toBeInTheDocument();
+    expect(screen.getByText(/Blue — restricted for this face card/)).toBeInTheDocument();
+    expect(screen.getByText("Winning face card")).toBeInTheDocument();
+    expect(screen.getByText(/Blocking edge slot/)).toBeInTheDocument();
+    expect(screen.getByText("Wrong face card")).toBeInTheDocument();
+    expect(screen.getByText("Selected card")).toBeInTheDocument();
+    expect(screen.getByText("Valid pair partner")).toBeInTheDocument();
+
+    const panel = screen.getByRole("dialog", { name: "Grid rules" });
+    expect(panel.className).toContain("top-full");
+    expect(panel.className).toContain("right-0");
+    expect(panel.className).toContain("max-h-[calc(100dvh-2rem)]");
+    expect(panel.className).toContain("w-[min(430px,calc(100vw-2rem))]");
+    expect(panel.className).toContain("overflow-y-auto");
+  });
+
+  it("closes on Escape", () => {
+    const trigger = openRules();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Close rules" })).not.toBeInTheDocument();
+  });
+
+  it("closes with its close button", () => {
+    const trigger = openRules();
+    fireEvent.click(screen.getByRole("button", { name: "Close rules" }));
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Close rules" })).not.toBeInTheDocument();
+  });
+
+  it("closes on outside pointer-down", () => {
+    const trigger = openRules();
+    fireEvent.pointerDown(document.body);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Close rules" })).not.toBeInTheDocument();
+  });
+
+  it("toggles closed when the trigger is clicked again", () => {
+    const trigger = openRules();
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Close rules" })).not.toBeInTheDocument();
+  });
+});
+
+describe("placement hint labels", () => {
+  it("labels both columns and uses None/0 instead of dashes", () => {
+    const state = gameState({ drawnCard: card(4, "drawn-4"), discardPile: [card(6, "discard-6")] });
+    state.grid[1][1] = card(4, "board-4");
+    render(<CardPlacementHint card={card(4, "drawn-4")} gameState={state} onClose={vi.fn()} />);
+
+    expect(screen.getByText("This card (4)")).toBeInTheDocument();
+    expect(screen.getByText("Pair (6)")).toBeInTheDocument();
+    expect(screen.getByText("None")).toBeInTheDocument();
+    expect(screen.getByText("0")).toBeInTheDocument();
+    expect(screen.queryByText("—")).not.toBeInTheDocument();
+  });
+});
+
 describe("hand-card placement hint", () => {
   function openHint() {
     render(<GamePage />);
@@ -144,5 +219,10 @@ describe("drag text selection", () => {
 
     const { container: cardContainer } = render(<CardComponent card={card(7, "drawn-7")} />);
     expect(cardContainer.firstChild).toHaveClass("select-none");
+  });
+
+  it("marks the GamePage wrapper select-none so the header cannot select text", () => {
+    const { container } = render(<GamePage />);
+    expect(container.firstChild).toHaveClass("select-none");
   });
 });
