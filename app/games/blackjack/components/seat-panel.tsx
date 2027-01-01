@@ -51,6 +51,8 @@ interface Props {
   onCloseCount: () => void
   /** Another player's seat at a multiplayer table: shown, but with none of its controls. */
   readOnly?: boolean
+  /** Multi-seat table: slightly tighter padding/gaps so chip trays fit a 1280x800 viewport. */
+  compact?: boolean
 }
 
 /** Funds reserved this round; at "result" the bankroll already includes settlement. */
@@ -73,14 +75,14 @@ export default function SeatPanel({
   onPlaceBet, onHit, onStand, onDouble, onSplit, onSurrender,
   onTakeInsurance, onDeclineInsurance, onTakeEvenMoney, onResetBankroll, onBuyBackIn, onResetRound,
   runningCount, decksRemaining, lastCountedCard, countVisible, onToggleCountVisible, justReshuffled,
-  countOpen, onToggleCount, onCloseCount, readOnly = false,
+  countOpen, onToggleCount, onCloseCount, readOnly = false, compact = false,
 }: Props) {
   const committed = committedFunds(seat, phase);
   const [stagedWager, setStagedWager] = useState(0);
   const staged = displayedStagedWager(phase, seat.pendingBet, stagedWager);
 
   return (
-    <div className={`bg-white/5 border rounded-2xl p-3 sm:p-4 flex flex-col items-center gap-2 ${isActiveSeat ? "border-yellow-500" : "border-white/10"}`}>
+    <div className={`bg-white/5 border rounded-2xl p-3 flex flex-col items-center gap-2 ${compact ? "sm:p-3" : "sm:p-4"} ${isActiveSeat ? "border-yellow-500" : "border-white/10"}`}>
       <div className="flex items-center justify-between w-full gap-2">
         <span className="text-zinc-200 text-sm font-semibold uppercase tracking-wide">{seat.label}</span>
         <BankrollTray bankroll={seat.bankroll} committed={committed} staged={staged} />
@@ -138,6 +140,7 @@ export default function SeatPanel({
           countOpen={countOpen}
           onToggleCount={onToggleCount}
           onCloseCount={onCloseCount}
+          compact={compact}
         />}
       </div>
 

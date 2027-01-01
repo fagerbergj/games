@@ -327,27 +327,48 @@ describe("one persistent table across every phase", () => {
   });
 });
 
-describe("card count moved to a popover beside the seat's own controls", () => {
-  test("the trigger opens and closes the count panel during betting, as an overlay rather than in-flow content", () => {
+describe("card count opens as a viewport-centered dialog beside the seat's own controls", () => {
+  test("the trigger opens and closes the count dialog during betting, as a fixed overlay rather than in-flow content", () => {
     render(<GamePage />);
     const trigger = screen.getByRole("button", { name: "Card count" });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    const panelText = screen.getByText(/hidden — count it yourself/i);
-    const panel = panelText.closest(".absolute");
-    expect(panel).not.toBeNull();
-    // Opens below the trigger, so it never covers the bet circle above it. Its
-    // horizontal position is measured and clamped into the viewport (see
-    // clampPopoverLeft), not left to a blind right-0 anchor.
-    expect(panel!.className).toMatch(/top-full/);
-    expect(panel!.className).not.toMatch(/bottom-full/);
-    expect((panel as HTMLElement).style.left).not.toBe("");
+    const dialog = screen.getByRole("dialog", { name: "Card count" });
+    expect(dialog).toBeInTheDocument();
+    // Fixed and viewport-centered (RulesPanel pattern), never anchored below the
+    // near-bottom trigger where it would clip off-screen.
+    expect(dialog.closest(".fixed.inset-0")).not.toBeNull();
+    expect(document.querySelector(".absolute.top-full")).toBeNull();
+    expect(screen.getByText(/hidden — count it yourself/i)).toBeInTheDocument();
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText(/hidden — count it yourself/i)).not.toBeInTheDocument();
+  });
+
+  test("Reveal in the dialog shows every count row during betting", () => {
+    render(<GamePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Card count" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal" }));
+    expect(screen.getByRole("button", { name: "Hide" })).toBeInTheDocument();
+    expect(screen.getByText(/running count:/i)).toBeInTheDocument();
+    expect(screen.getByText(/decks remaining:/i)).toBeInTheDocument();
+    expect(screen.getByText(/true count:/i)).toBeInTheDocument();
+  });
+
+  test("Reveal in the dialog shows every count row mid-hand", () => {
+    setDeck([8, 4, 7, 5]);
+    render(<GamePage />);
+    placeBetViaChips(50);
+    flush();
+    fireEvent.click(screen.getByRole("button", { name: "Card count" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reveal" }));
+    expect(screen.getByRole("button", { name: "Hide" })).toBeInTheDocument();
+    expect(screen.getByText(/running count:/i)).toBeInTheDocument();
+    expect(screen.getByText(/decks remaining:/i)).toBeInTheDocument();
+    expect(screen.getByText(/true count:/i)).toBeInTheDocument();
   });
 
   test("the trigger is also reachable during the player's turn, next to Hit/Stand", () => {
@@ -361,7 +382,7 @@ describe("card count moved to a popover beside the seat's own controls", () => {
     expect(screen.getByText(/hidden — count it yourself/i)).toBeInTheDocument();
   });
 
-  test("the × button closes the count popover", () => {
+  test("the × button closes the count dialog", () => {
     render(<GamePage />);
     const trigger = screen.getByRole("button", { name: "Card count" });
     fireEvent.click(trigger);
@@ -372,7 +393,7 @@ describe("card count moved to a popover beside the seat's own controls", () => {
     expect(screen.queryByText(/hidden — count it yourself/i)).not.toBeInTheDocument();
   });
 
-  test("Escape closes the count popover", () => {
+  test("Escape closes the count dialog", () => {
     render(<GamePage />);
     const trigger = screen.getByRole("button", { name: "Card count" });
     fireEvent.click(trigger);
@@ -383,7 +404,7 @@ describe("card count moved to a popover beside the seat's own controls", () => {
     expect(screen.queryByText(/hidden — count it yourself/i)).not.toBeInTheDocument();
   });
 
-  test("with two seats, opening one seat's popover closes the other's", () => {
+  test("with two seats, opening one seat's dialog closes the other's", () => {
     render(<GamePage />);
     fireEvent.click(screen.getByRole("button", { name: "Table rules" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Seats" }), { target: { value: "2" } });
@@ -399,6 +420,22 @@ describe("card count moved to a popover beside the seat's own controls", () => {
     expect(screen.getAllByText(/hidden — count it yourself/i)).toHaveLength(1);
     expect(triggers[0]).toHaveAttribute("aria-expanded", "false");
     expect(triggers[1]).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
+describe("header links to multiplayer", () => {
+  test("the Multiplayer link points at the multiplayer route during betting", () => {
+    render(<GamePage />);
+    expect(screen.getByRole("link", { name: "Multiplayer" })).toHaveAttribute("href", "/games/blackjack/multiplayer");
+  });
+
+  test("the Multiplayer link stays visible mid-hand", () => {
+    setDeck([8, 4, 7, 5]);
+    render(<GamePage />);
+    placeBetViaChips(50);
+    flush();
+    expect(screen.getByRole("button", { name: "Hit" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Multiplayer" })).toHaveAttribute("href", "/games/blackjack/multiplayer");
   });
 });
 

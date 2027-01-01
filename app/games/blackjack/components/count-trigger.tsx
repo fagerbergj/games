@@ -1,5 +1,4 @@
 "use client"
-import { useCallback, useLayoutEffect, useState } from "react"
 import { usePopoverDismiss } from "../hooks/usePopoverDismiss"
 import CountPanel from "./count-panel"
 import type { Card } from "@game-rules/blackjack"
@@ -18,45 +17,20 @@ interface Props {
 }
 
 /**
- * Viewport x-coordinate for the popover's left edge: right-aligned to the
- * trigger, but clamped inside the viewport. A wrapped control row can leave
- * the trigger near the centre of a 390px screen, where a blind `right-0`
- * panel (288px wide) would start off-viewport.
- */
-export function clampPopoverLeft(triggerRight: number, panelWidth: number, viewportWidth: number, margin = 8): number {
-  return Math.max(margin, Math.min(triggerRight - panelWidth, viewportWidth - panelWidth - margin));
-}
-
-/**
- * Compact trigger for the card-count panel, anchored right beside whichever controls
+ * Compact trigger for the card-count panel, rendered beside whichever controls
  * the seat is using — betting chips or the action buttons — instead of a fixed corner box.
- * Opens below the trigger as an absolutely-positioned overlay so it never reflows the
- * felt underneath or covers the bet prompt / hand above it. Its horizontal position is
- * measured on open (and on resize) and clamped into the viewport, since the trigger's
- * row wraps and its x-position is not predictable from classes alone.
+ * Opening renders a fixed, viewport-centered dialog (the RulesPanel pattern) rather than
+ * an anchored popover: the trigger sits near the bottom of the viewport, so any
+ * below/above-anchored panel clips off-screen or covers the hand / BOOK SAYS tip.
+ * The dialog is viewport-fixed (scrim included) so it stays fully inside the viewport
+ * and dismisses on outside-click regardless of scroll position, and it never reflows
+ * the felt underneath.
  */
 export default function CountTrigger({ open, onToggle, onClose, ...count }: Props) {
   const { triggerRef, panelRef, requestClose } = usePopoverDismiss<HTMLButtonElement>(open, onClose)
-  const [panelLeft, setPanelLeft] = useState<number | null>(null)
-
-  const updatePosition = useCallback(() => {
-    const trigger = triggerRef.current;
-    const panel = panelRef.current;
-    if (!trigger || !panel) return;
-    const triggerRect = trigger.getBoundingClientRect();
-    const panelWidth = panel.offsetWidth || Math.min(288, window.innerWidth * 0.85);
-    setPanelLeft(Math.round(clampPopoverLeft(triggerRect.right, panelWidth, window.innerWidth) - triggerRect.left));
-  }, [triggerRef, panelRef]);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    updatePosition();
-    window.addEventListener("resize", updatePosition);
-    return () => window.removeEventListener("resize", updatePosition);
-  }, [open, updatePosition]);
 
   return (
-    <div className="relative inline-block">
+    <>
       <button
         ref={triggerRef}
         type="button"
@@ -69,23 +43,36 @@ export default function CountTrigger({ open, onToggle, onClose, ...count }: Prop
       </button>
 
       {open && (
-        <div
-          ref={panelRef}
-          className="absolute z-30 top-full mt-2 w-72 max-w-[85vw]"
-          style={{ left: panelLeft ?? 0 }}
-        >
-          <CountPanel
-            runningCount={count.runningCount}
-            trueCountValue={count.trueCountValue}
-            decksLeft={count.decksLeft}
-            lastCountedCard={count.lastCountedCard}
-            visible={count.visible}
-            onToggle={count.onToggleVisible}
-            onClose={requestClose}
-            justReshuffled={count.justReshuffled}
+        <>
+          {/* Viewport-fixed (not felt-scoped like RulesPanel's scrim): the trigger is deep
+              inside a seat panel, so only a viewport scrim guarantees outside-click
+              dismissal wherever the page is scrolled. */}
+          <div
+            className="fixed inset-0 z-40 bg-black/50"
+            onClick={requestClose}
+            aria-hidden
           />
-        </div>
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+            <div
+              ref={panelRef}
+              role="dialog"
+              aria-label="Card count"
+              className="pointer-events-auto w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto"
+            >
+              <CountPanel
+                runningCount={count.runningCount}
+                trueCountValue={count.trueCountValue}
+                decksLeft={count.decksLeft}
+                lastCountedCard={count.lastCountedCard}
+                visible={count.visible}
+                onToggle={count.onToggleVisible}
+                onClose={requestClose}
+                justReshuffled={count.justReshuffled}
+              />
+            </div>
+          </div>
+        </>
       )}
-    </div>
+    </>
   )
 }

@@ -1,6 +1,16 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import BettingControls from "../components/betting-controls";
 
+describe("compact multi-seat spacing does not change betting behaviour", () => {
+  test("compact controls still add chips and Clear resets the wager", () => {
+    render(<BettingControls bankroll={500} pendingBet={0} lastWager={0} onBet={() => {}} compact />);
+    fireEvent.click(screen.getByRole("button", { name: "Add $25 chip" }));
+    expect(screen.getByText("Current wager $25")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByText("Current wager $0")).toBeInTheDocument();
+  });
+});
+
 describe("item 8: chip-based betting", () => {
   test("each denomination chip has an accessible name", () => {
     render(<BettingControls bankroll={500} pendingBet={0} lastWager={0} onBet={() => {}} />);

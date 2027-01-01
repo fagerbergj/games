@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react";
+import Link from "next/link";
 import { useBlackjack } from "./hooks/useBlackjack";
 import { isBlackjack } from "@game-rules/blackjack";
 import DealerHand from "./components/dealer-hand";
@@ -29,6 +30,7 @@ export default function GamePage() {
   const [countPopoverSeat, setCountPopoverSeat] = useState<number | null>(null);
 
   const { phase, seats, dealerHand, activeSeatIndex, houseRules } = state;
+  const multiSeat = seats.length > 1;
   const dealerHasBlackjack = phase === "result" && isBlackjack(dealerHand);
   // No header reset: discarding a live hand silently forfeits it, so the only
   // reset is the New Round button in the seat's action zone at result.
@@ -38,6 +40,12 @@ export default function GamePage() {
       <header className="bg-zinc-900 border-b border-zinc-800 p-2">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <h1 className="text-xl font-bold text-green-400">Blackjack</h1>
+          <Link
+            href="/games/blackjack/multiplayer"
+            className="border border-zinc-700 hover:border-zinc-500 rounded-full px-4 py-1.5 text-sm font-semibold text-zinc-200"
+          >
+            Multiplayer
+          </Link>
         </div>
       </header>
 
@@ -48,7 +56,7 @@ export default function GamePage() {
             so the page should flow and scroll like any normal page. */}
         <div
           data-testid="felt-table"
-          className="relative w-full max-w-6xl sm:min-h-[min(51.5rem,calc(100vh-4.5rem))] rounded-[2rem] sm:rounded-[2.5rem] border-4 sm:border-8 border-zinc-900 shadow-2xl px-3 sm:px-10 py-3 sm:py-4 flex flex-col gap-2 sm:gap-3"
+          className={`relative w-full max-w-6xl sm:min-h-[min(51.5rem,calc(100vh-4.5rem))] rounded-[2rem] sm:rounded-[2.5rem] border-4 sm:border-8 border-zinc-900 shadow-2xl px-3 sm:px-10 py-3 flex flex-col gap-2 ${multiSeat ? "sm:py-3 sm:gap-2" : "sm:py-4 sm:gap-3"}`}
           style={FELT_BACKGROUND}
         >
           {/* Fixed-height row regardless of phase -- the trigger pill itself is only
@@ -77,7 +85,7 @@ export default function GamePage() {
             {phase === "result" && "Round over"}
           </p>
 
-          <div className={`grid gap-4 ${seats.length > 1 ? "sm:grid-cols-2 lg:grid-cols-3" : ""} border-t border-white/10 pt-2`}>
+          <div className={`grid ${multiSeat ? "gap-3 pt-1 sm:grid-cols-2 lg:grid-cols-3" : "gap-4 pt-2"} border-t border-white/10`}>
             {seats.map((seat, i) => (
               <SeatPanel
                 key={seat.id}
@@ -103,6 +111,7 @@ export default function GamePage() {
                 countVisible={countVisible}
                 onToggleCountVisible={toggleCountVisible}
                 justReshuffled={justReshuffled}
+                compact={multiSeat}
                 countOpen={countPopoverSeat === i}
                 onToggleCount={() => setCountPopoverSeat(s => (s === i ? null : i))}
                 onCloseCount={() => setCountPopoverSeat(s => (s === i ? null : s))}
