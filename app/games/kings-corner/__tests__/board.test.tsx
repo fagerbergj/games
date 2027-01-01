@@ -114,6 +114,24 @@ describe("Board discard selection rings", () => {
     expect(candidate.className).not.toContain("ring-amber-400");
   });
 
+  it("keeps the selection ring and background when a cell is both selected and a candidate", () => {
+    const state = makeState(undefined, "cleared-grid");
+    state.grid[0][1] = card(5, "five");
+    const { container } = render(
+      <Board
+        gameState={state}
+        isSelected={(row, col) => row === 0 && col === 1}
+        isPairCandidate={(row, col) => row === 0 && col === 1}
+        onCellClick={() => {}}
+      />,
+    );
+    const cell = cells(container)[1];
+    expect(cell.className).toContain("ring-sky-400");
+    expect(cell.className).toContain("bg-zinc-100");
+    expect(cell.className).not.toContain("ring-teal-300");
+    expect(cell.className).not.toContain("bg-teal-100");
+  });
+
   it("shows the teal candidate ring in the centre, where there is no edge ring", () => {
     const state = makeState(undefined, "cleared-grid");
     state.grid[1][1] = card(9, "nine");
