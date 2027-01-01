@@ -14,6 +14,7 @@ const geistMono = Geist_Mono({
 
 // Import metadata to register games
 import "./load-games";
+import SentryInit from "./components/SentryInit";
 
 export const metadata: Metadata = {
   title: {
@@ -40,7 +41,10 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <SentryInit />
+        {children}
+      </body>
     </html>
   );
 }

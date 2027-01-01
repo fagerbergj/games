@@ -3,6 +3,7 @@ import type { Server } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
 import { parseFrame, parseWith, ROOM_CODE_ALPHABET, ROOM_PARSERS, type RoomMessage, type ServerMessage } from "@game-rules/protocol";
 import { GAMES, type AnyRoom, type RoomOverrides } from "./games";
+import { captureGameServerError } from "./sentry";
 
 export interface GameServerOptions extends RoomOverrides {
   /** Listen on this port, or attach to an existing http server. */
@@ -16,6 +17,15 @@ export interface GameServerOptions extends RoomOverrides {
 const MAX_ROOMS = 500;
 const MAX_FRAME_BYTES = 4096;
 const GC_INTERVAL_MS = 60_000;
+// Client-induced WebSocket protocol errors are expected and should not page Sentry.
+const EXPECTED_WS_ERROR_CODES = new Set([
+  "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH",
+  "WS_ERR_INVALID_UTF8",
+  "WS_ERR_INVALID_CLOSE_CODE",
+  "WS_ERR_UNEXPECTED_MASK",
+  "WS_ERR_EXPECTED_MASK",
+  "WS_ERR_UNSUPPORTED_DATA_PAYLOAD_LENGTH",
+]);
 
 export function newRoomCode(taken: { has(code: string): boolean }): string {
   for (;;) {
@@ -39,7 +49,18 @@ export function startGameServer(options: GameServerOptions = {}) {
   const wss = new WebSocketServer({ port, server, maxPayload: MAX_FRAME_BYTES });
 
   wss.on("connection", ws => attach(ws, rooms, roomOverrides));
-  const gc = setInterval(() => sweepIdleRooms(rooms, Date.now(), idleMs), GC_INTERVAL_MS);
+  wss.on("error", e => {
+    console.error("game-server: server error", e);
+    captureGameServerError(e, { source: "wss.error" });
+  });
+  const gc = setInterval(() => {
+    try {
+      sweepIdleRooms(rooms, Date.now(), idleMs);
+    } catch (e) {
+      console.error("game-server: room sweep failed", e);
+      captureGameServerError(e, { source: "gc" });
+    }
+  }, GC_INTERVAL_MS);
   gc.unref();
 
   return {
@@ -100,11 +121,26 @@ function attach(ws: WebSocket, rooms: Map<string, AnyRoom>, overrides: RoomOverr
       onMessage(data.toString());
     } catch (e) {
       console.error("game-server: message handler failed", e);
+      captureGameServerError(e, {
+        source: "ws.message",
+        game: room?.game ?? null,
+        roomCode: room?.code ?? null,
+      });
       fail("internal error");
     }
   });
   // Oversized or malformed frames surface here; without a listener the emitter throws and kills the process.
-  ws.on("error", e => console.error("game-server: socket error", e.message));
+  ws.on("error", e => {
+    console.error("game-server: socket error", e.message);
+    const code = (e as NodeJS.ErrnoException).code ?? "";
+    if (!EXPECTED_WS_ERROR_CODES.has(code)) {
+      captureGameServerError(e, {
+        source: "ws.error",
+        game: room?.game ?? null,
+        roomCode: room?.code ?? null,
+      });
+    }
+  });
   ws.on("close", () => {
     if (room && token) room.disconnect(token, send);
   });

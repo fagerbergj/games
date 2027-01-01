@@ -17,6 +17,8 @@
     "build-storybook": "storybook build"
   },
   "dependencies": {
+    "@sentry/browser": "^11.30.0",
+    "@sentry/node": "^11.30.0",
     "autoprefixer": "^10.5.0",
     "next": "16.2.7",
     "react": "19.2.4",

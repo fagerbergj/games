@@ -1,0 +1,6 @@
+{
+  "name": "sentry",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/sentry/src",
+  "projectType": "library"
+}
