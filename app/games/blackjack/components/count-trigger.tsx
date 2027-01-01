@@ -22,7 +22,7 @@ interface Props {
  * Opens as an absolutely-positioned overlay so it never reflows the felt underneath.
  */
 export default function CountTrigger({ open, onToggle, onClose, ...count }: Props) {
-  const { triggerRef, panelRef } = usePopoverDismiss<HTMLButtonElement>(open, onClose)
+  const { triggerRef, panelRef, requestClose } = usePopoverDismiss<HTMLButtonElement>(open, onClose)
 
   return (
     <div className="relative inline-block">
@@ -40,7 +40,7 @@ export default function CountTrigger({ open, onToggle, onClose, ...count }: Prop
       {open && (
         <div
           ref={panelRef}
-          className="absolute z-30 bottom-full mb-2 left-1/2 -translate-x-1/2 w-72 max-w-[85vw]"
+          className="absolute z-30 top-full mt-2 right-0 w-72 max-w-[85vw]"
         >
           <CountPanel
             runningCount={count.runningCount}
@@ -49,6 +49,7 @@ export default function CountTrigger({ open, onToggle, onClose, ...count }: Prop
             lastCountedCard={count.lastCountedCard}
             visible={count.visible}
             onToggle={count.onToggleVisible}
+            onClose={requestClose}
             justReshuffled={count.justReshuffled}
           />
         </div>

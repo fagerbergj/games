@@ -321,7 +321,12 @@ describe("card count moved to a popover beside the seat's own controls", () => {
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     const panelText = screen.getByText(/hidden — count it yourself/i);
-    expect(panelText.closest(".absolute")).not.toBeNull();
+    const panel = panelText.closest(".absolute");
+    expect(panel).not.toBeNull();
+    // Opens below the trigger, right-anchored, so it never covers the bet circle above it.
+    expect(panel!.className).toMatch(/top-full/);
+    expect(panel!.className).toMatch(/right-0/);
+    expect(panel!.className).not.toMatch(/bottom-full/);
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -337,6 +342,17 @@ describe("card count moved to a popover beside the seat's own controls", () => {
     expect(screen.getByRole("button", { name: "Hit" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Card count" }));
     expect(screen.getByText(/hidden — count it yourself/i)).toBeInTheDocument();
+  });
+
+  test("the × button closes the count popover", () => {
+    render(<GamePage />);
+    const trigger = screen.getByRole("button", { name: "Card count" });
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close card count" }));
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(/hidden — count it yourself/i)).not.toBeInTheDocument();
   });
 
   test("Escape closes the count popover", () => {
