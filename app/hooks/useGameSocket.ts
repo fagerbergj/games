@@ -42,16 +42,24 @@ export function useGameSocket<View, Msg extends { type: string }>(game: GameId) 
   type Out = Msg | RoomMessage;
   const [room, setRoom] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // True from a create/join (or a stored-session rejoin) until the server joins us, errors, or the socket drops.
+  const [connecting, setConnecting] = useState(false);
   // What to say on (re)connect; each new value opens a fresh socket. `attempt` forces a redial.
   const [target, setTarget] = useState<{ hello: RoomMessage; name: string; attempt: number } | null>(null);
   const socket = useRef<WebSocket | null>(null);
   // Frames sent while (re)connecting; flushed once the server has re-attached us to the room.
   const queue = useRef<Out[]>([]);
+  // Mirrors `connecting` so `connect` can reject a second attempt before React re-renders.
+  const pendingRef = useRef(false);
+  const setPending = (pending: boolean) => {
+    pendingRef.current = pending;
+    setConnecting(pending);
+  };
 
   useEffect(() => {
     const s = loadSession(game);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage is only readable after mount
-    if (s) setTarget({ hello: rejoin(game, s), name: s.name, attempt: 0 });
+    if (s) { setPending(true); setTarget({ hello: rejoin(game, s), name: s.name, attempt: 0 }); }
   }, [game]);
 
   useEffect(() => {
@@ -60,18 +68,22 @@ export function useGameSocket<View, Msg extends { type: string }>(game: GameId) 
     let retry: ReturnType<typeof setTimeout> | undefined;
     let joined = false;
     ws.onopen = () => ws.send(JSON.stringify(target.hello));
+    ws.onerror = () => setPending(false);
     ws.onmessage = e => {
       const m = JSON.parse(String(e.data)) as ServerMessage<View>;
       if (m.type === "joined") {
+        setPending(false);
         joined = true;
         // Sends go straight out only once the server has attached this socket; until then they queue.
         socket.current = ws;
         saveSession(game, { code: m.code, token: m.token, name: target.name });
         for (const q of queue.current.splice(0)) ws.send(JSON.stringify(q));
       } else if (m.type === "state") {
+        setPending(false);
         setRoom(m.room);
         setError(null);
       } else {
+        setPending(false);
         // An error before `joined` is the server refusing our hello (e.g. the room expired): stop rejoining it.
         if (!joined) {
           saveSession(game, null);
@@ -82,9 +94,13 @@ export function useGameSocket<View, Msg extends { type: string }>(game: GameId) 
       }
     };
     ws.onclose = () => {
+      setPending(false);
       const s = loadSession(game);
-      // Only redial a room we got into; a refused create/join just leaves the lobby showing the error.
-      if (!s) return;
+      // Only redial a room we got into; a first attempt that never joined shows an error instead of failing silently.
+      if (!s) {
+        if (!joined) setError(UNREACHABLE);
+        return;
+      }
       const attempt = joined ? 1 : target.attempt + 1;
       if (attempt > MAX_ATTEMPTS) {
         queue.current = [];
@@ -112,19 +128,24 @@ export function useGameSocket<View, Msg extends { type: string }>(game: GameId) 
     send({ type: "leave" });
     queue.current = [];
     saveSession(game, null);
+    setPending(false);
     setTarget(null);
     setRoom(null);
     setError(null);
   }, [game, send]);
 
   const connect = (hello: RoomMessage, name: string) => {
+    if (pendingRef.current) return;
     queue.current = [];
+    setError(null);
+    setPending(true);
     setTarget({ hello, name, attempt: 0 });
   };
 
   return {
     room,
     error,
+    connecting,
     create: (name: string) => connect({ type: "create", name, game }, name),
     join: (code: string, name: string) => connect({ type: "join", code, name, game }, name),
     send,

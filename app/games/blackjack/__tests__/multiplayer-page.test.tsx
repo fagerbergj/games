@@ -71,6 +71,20 @@ function createRoomAsAnn() {
   return ws;
 }
 
+test("the shared lobby disables Create for an empty name and shows a connecting status", () => {
+  const start = FakeSocket.count;
+  render(<MultiplayerBlackjackPage />);
+  expect(screen.getByText("Enter your name to create or join a room.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Create room" })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ann" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create room" }));
+  expect(FakeSocket.count).toBe(start + 1);
+  expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
+  expect(screen.getByRole("button", { name: "Create room" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Create room" }));
+  expect(FakeSocket.count).toBe(start + 1);
+});
+
 test("lobby creates a room, shows its code, and only your own seat gets betting controls", () => {
   const ws = createRoomAsAnn();
   ws.push({ type: "state", room: snapshot(table(), { seat: 0, isHost: true, canDirect: true, actions: null }) });
