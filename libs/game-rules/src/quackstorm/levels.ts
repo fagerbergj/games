@@ -98,7 +98,7 @@ export const LEVELS: LevelConfig[] = [
       { label: "×4", op: mul(4) },
       { label: "−3", op: sub(3) },
     ],
-    starTimes: { three: 1003, two: 1211 }, // recalibrated after the gate-clamp fix (#51): gates no longer drift off-canvas, so clears are faster and the − stream is more competitive
+    starTimes: { three: 1003, two: 1211 }, // Gates bounce at their half-width, so clears are faster and the − stream is more competitive than the old off-canvas drift allowed
     firstGate: { x: 50, y: 78, span: 11, drift: 0.15 },
     upperGates: [
       { x: 35, y: 58, span: 15, drift: 0.14, op: mul(2) },
@@ -122,7 +122,7 @@ export const LEVELS: LevelConfig[] = [
       { label: "×4", op: mul(4) },
       { label: "−4", op: sub(4) },
     ],
-    starTimes: { three: 1121, two: 1646 }, // recalibrated after the gate-clamp fix (#51)
+    starTimes: { three: 1121, two: 1646 },
     firstGate: { x: 50, y: 78, span: 10.5, drift: 0.16 },
     upperGates: [
       { x: 30, y: 62, span: 15, drift: 0.16, op: mul(2) },
@@ -145,7 +145,7 @@ export const LEVELS: LevelConfig[] = [
       { label: "×4", op: mul(4) },
       { label: "−4", op: sub(4) },
     ],
-    starTimes: { three: 1196, two: 2184 }, // recalibrated after the gate-clamp fix (#51)
+    starTimes: { three: 1196, two: 2184 },
     firstGate: { x: 50, y: 78, span: 10, drift: 0.17 },
     upperGates: [
       { x: 30, y: 64, span: 14, drift: 0.18, op: mul(2) },
@@ -163,7 +163,7 @@ export const LEVELS: LevelConfig[] = [
       { label: "×3", op: mul(3) },
       { label: "−6", op: sub(6) },
     ],
-    starTimes: { three: 6041, two: 7525 }, // recalibrated after the gate-clamp fix (#51)
+    starTimes: { three: 6041, two: 7525 },
     firstGate: { x: 50, y: 78, span: 9, drift: 0.18 },
     // One −10 toll above the opener (the −6 survivor's anger carries the stream
     // through it), and no mystery egg: the final level's tolls are knowable.
