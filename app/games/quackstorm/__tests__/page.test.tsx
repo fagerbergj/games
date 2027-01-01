@@ -40,20 +40,20 @@ test("the page opens in the fake-ad choice: narrator, both gates, the controls h
   expect(screen.getByText(`“${l1.narrator}”`)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: l1.choice[0].label })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: l1.choice[1].label })).toBeInTheDocument();
-  expect(screen.getByText("Drag to aim · hold to fire — one duckling every 0.5s")).toBeInTheDocument();
+  expect(screen.getByText("Drag to aim · hold to fire")).toBeInTheDocument();
 });
 
-test("the HUD above the canvas explains bread, ducks, goose threat, and firing", async () => {
+test("the slim HUD above the canvas shows bread, flock, and goose alert only", async () => {
   render(<QuackstormPage />);
-  expect(screen.getByText("Bread")).toBeInTheDocument();
-  expect(screen.getByText(/Ducks on river/)).toBeInTheDocument();
-  expect(screen.getByText(/No geese on the river/)).toBeInTheDocument();
-  expect(screen.getByText(/Hold to fire/)).toBeInTheDocument();
+  expect(screen.getByText(/Bread 0 of 100/)).toBeInTheDocument();
+  expect(screen.getByText("×0")).toBeInTheDocument();
+  expect(screen.getByText("No geese")).toBeInTheDocument();
+  expect(screen.queryByText(/Hold to fire/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: l1.choice[0].label }));
   await waitFor(() => expect(screen.queryByText(`“${l1.narrator}”`)).not.toBeInTheDocument());
-  expect(screen.getByText("Bread")).toBeInTheDocument();
-  expect(screen.getByText(/Ducks on river/)).toBeInTheDocument();
-  expect(screen.getByText(/Hold to fire/)).toBeInTheDocument();
+  expect(screen.getByText(/Bread 0 of 100/)).toBeInTheDocument();
+  expect(screen.getByText("×0")).toBeInTheDocument();
+  expect(screen.getByText("No geese")).toBeInTheDocument();
 });
 
 test("picking a gate starts the level: the choice overlay goes away, the river stays", async () => {
@@ -63,27 +63,44 @@ test("picking a gate starts the level: the choice overlay goes away, the river s
   fireEvent.click(screen.getByRole("button", { name: l1.choice[1].label }));
   // The hook's animation loop notices the engine switched to "playing".
   await waitFor(() => expect(screen.queryByText(`“${l1.narrator}”`)).not.toBeInTheDocument());
-  expect(document.querySelector("canvas")).not.toBeNull(); // the river (and "How to play") remain
-  expect(screen.getByText("How to play")).toBeInTheDocument();
+  expect(document.querySelector("canvas")).not.toBeNull(); // the river remains
+  expect(screen.getByRole("button", { name: "How to play" })).toBeInTheDocument();
 });
 
-test("the choice colours the subtractive gate red and states both consequences", () => {
+test("the choice colours the subtractive gate red and states both short cues", () => {
   render(<QuackstormPage />);
   expect(screen.getByRole("button", { name: l1.choice[0].label }).style.backgroundColor).toBe("rgb(22, 163, 74)");
   expect(screen.getByRole("button", { name: l1.choice[1].label }).style.backgroundColor).toBe("rgb(220, 38, 38)");
-  expect(screen.getByText("Multiplies the flock by 3")).toBeInTheDocument();
-  expect(screen.getByText("Eats the first 3; survivors turn angry and hit harder")).toBeInTheDocument();
+  expect(screen.getByText("Triple your flock")).toBeInTheDocument();
+  expect(screen.getByText("Costs 3 · angry ducks")).toBeInTheDocument();
 });
 
-test("How to play matches the actual gate values and mystery pool", () => {
+test("How to play lives behind the ? header button, not a side panel", () => {
   render(<QuackstormPage />);
-  const panel = screen.getByText("How to play").parentElement!;
-  expect(panel.textContent).toContain("−10 appears only on Level 5");
-  expect(panel.textContent).toContain("×3");
-  expect(panel.textContent).toContain("never a");
-  expect(panel.textContent).toContain("÷2");
-  expect(panel.className).toContain("lg:flex-1");
-  expect(document.querySelector("main")!.className).toContain("lg:flex-row");
+  expect(document.querySelector("main")!.className).not.toContain("lg:flex-row");
+  expect(screen.queryByRole("dialog", { name: "How to play" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "How to play" }));
+  const panel = screen.getByRole("dialog", { name: "How to play" });
+  expect(panel.textContent).toContain("Drag to aim, hold to fire a duckling every 0.5s.");
+  expect(panel.textContent).toContain("Pop geese before they reach the danger line.");
+  expect(panel.textContent).not.toContain("−10");
+});
+
+test("the win card shows the clear time and accurate star criteria", () => {
+  const { container } = render(
+    <EndCard won={true} stars={3} isLastLevel={false} clearSteps={626} onReplay={() => {}} onNext={() => {}} />,
+  );
+  expect(container.textContent).toContain("Cleared in 0:10.");
+  expect(container.textContent).toContain("danger line");
+  expect(container.textContent).not.toContain("fire-rate per goose that reached the cannon");
+});
+
+test("the loss card states the goose reached the cannon", () => {
+  const { container } = render(
+    <EndCard won={false} stars={0} isLastLevel={false} onReplay={() => {}} onNext={() => {}} />,
+  );
+  expect(container.textContent).toContain("A goose reached the cannon.");
+  expect(container.textContent).toContain("Pop geese before they cross the danger line.");
 });
 
 test("the canvas, choice overlay, and end card never select text on drag", () => {
