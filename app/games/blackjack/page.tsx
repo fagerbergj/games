@@ -26,7 +26,7 @@ export default function GamePage() {
     runningCount, trueCount, decksRemaining, lastCountedCard, countVisible, toggleCountVisible,
   } = useBlackjack(1);
 
-  // Only one seat's count popover open at a time, anchored to whichever seat triggered it.
+  // Only one seat's count dialog open at a time, opened from whichever seat's trigger was pressed.
   const [countPopoverSeat, setCountPopoverSeat] = useState<number | null>(null);
 
   const { phase, seats, dealerHand, activeSeatIndex, houseRules } = state;
@@ -49,14 +49,14 @@ export default function GamePage() {
         </div>
       </header>
 
-      <main className="flex-1 flex items-start justify-center p-3">
+      <main className={`flex-1 flex items-start justify-center ${multiSeat ? "p-3 sm:p-2" : "p-3"}`}>
         {/* min-h (not h) so the felt holds one stable height on desktop viewports without
             clipping the rare tallest case (3 seats, one split) -- that's left to overflow
             and scroll instead. Uncapped on mobile: there's no spare vertical budget there,
             so the page should flow and scroll like any normal page. */}
         <div
           data-testid="felt-table"
-          className={`relative w-full max-w-6xl sm:min-h-[min(51.5rem,calc(100vh-4.5rem))] rounded-[2rem] sm:rounded-[2.5rem] border-4 sm:border-8 border-zinc-900 shadow-2xl px-3 sm:px-10 py-3 flex flex-col gap-2 ${multiSeat ? "sm:py-3 sm:gap-2" : "sm:py-4 sm:gap-3"}`}
+          className={`relative w-full max-w-6xl sm:min-h-[min(51.5rem,calc(100vh-4.5rem))] rounded-[2rem] sm:rounded-[2.5rem] border-4 sm:border-8 border-zinc-900 shadow-2xl px-3 sm:px-10 py-3 flex flex-col gap-2 ${multiSeat ? "sm:py-2 sm:gap-1.5" : "sm:py-4 sm:gap-3"}`}
           style={FELT_BACKGROUND}
         >
           {/* Fixed-height row regardless of phase -- the trigger pill itself is only
@@ -85,7 +85,7 @@ export default function GamePage() {
             {phase === "result" && "Round over"}
           </p>
 
-          <div className={`grid ${multiSeat ? "gap-3 pt-1 sm:grid-cols-2 lg:grid-cols-3" : "gap-4 pt-2"} border-t border-white/10`}>
+          <div className={`grid gap-4 pt-2 ${multiSeat ? "sm:gap-3 sm:pt-0 sm:grid-cols-2" : ""} ${seats.length >= 3 ? "lg:grid-cols-3" : ""} border-t border-white/10`}>
             {seats.map((seat, i) => (
               <SeatPanel
                 key={seat.id}

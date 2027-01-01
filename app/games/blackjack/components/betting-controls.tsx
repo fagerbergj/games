@@ -57,7 +57,7 @@ export default function BettingControls({ bankroll, pendingBet, lastWager, onBet
   const commitLabel = wager > 0 ? `Place bet of ${formatMoney(wager)}` : "Add a chip to place a bet";
 
   return (
-    <div className={`flex flex-col items-center ${compact ? "gap-3 sm:gap-2" : "gap-3"}`}>
+    <div className={`flex flex-col items-center ${compact ? "gap-3 sm:gap-1.5" : "gap-3"}`}>
       <div aria-live="polite" className="sr-only">Current wager {formatMoney(wager)}</div>
 
       {/* The only commit control -- one click stages -> deals. Visible caption (not just
@@ -67,7 +67,7 @@ export default function BettingControls({ bankroll, pendingBet, lastWager, onBet
         onClick={commit}
         disabled={wager === 0}
         aria-label={commitLabel}
-        className="flex flex-col items-center gap-1.5 rounded-3xl border-2 border-dashed border-yellow-500/70 bg-yellow-500/10 hover:bg-yellow-500/20 hover:border-yellow-400 disabled:border-white/20 disabled:bg-transparent disabled:opacity-50 disabled:cursor-not-allowed transition-colors px-5 py-3"
+        className={`flex flex-col items-center gap-1.5 rounded-3xl border-2 border-dashed border-yellow-500/70 bg-yellow-500/10 hover:bg-yellow-500/20 hover:border-yellow-400 disabled:border-white/20 disabled:bg-transparent disabled:opacity-50 disabled:cursor-not-allowed transition-colors px-5 ${compact ? "py-3 sm:py-2" : "py-3"}`}
       >
         <ChipStack amount={wager} />
         <span className={`text-sm font-bold ${wager > 0 ? "text-yellow-400" : "text-zinc-500"}`}>

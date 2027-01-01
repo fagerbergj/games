@@ -82,7 +82,7 @@ export default function SeatPanel({
   const staged = displayedStagedWager(phase, seat.pendingBet, stagedWager);
 
   return (
-    <div className={`bg-white/5 border rounded-2xl p-3 flex flex-col items-center gap-2 ${compact ? "sm:p-3" : "sm:p-4"} ${isActiveSeat ? "border-yellow-500" : "border-white/10"}`}>
+    <div className={`bg-white/5 border rounded-2xl p-3 flex flex-col items-center ${compact ? "gap-2 sm:gap-1.5 sm:p-2.5" : "gap-2 sm:p-4"} ${isActiveSeat ? "border-yellow-500" : "border-white/10"}`}>
       <div className="flex items-center justify-between w-full gap-2">
         <span className="text-zinc-200 text-sm font-semibold uppercase tracking-wide">{seat.label}</span>
         <BankrollTray bankroll={seat.bankroll} committed={committed} staged={staged} />

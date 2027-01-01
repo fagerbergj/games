@@ -57,7 +57,7 @@ export default function CountTrigger({ open, onToggle, onClose, ...count }: Prop
               ref={panelRef}
               role="dialog"
               aria-label="Card count"
-              className="pointer-events-auto w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto"
+              className="pointer-events-auto w-full max-w-xs max-h-[calc(100dvh-2rem)] overflow-y-auto"
             >
               <CountPanel
                 runningCount={count.runningCount}
