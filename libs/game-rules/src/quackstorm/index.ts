@@ -354,9 +354,14 @@ export function step(state: QuackstormState): QuackstormState {
     if (prev < LATE_GOOSE_Y && g.y >= LATE_GOOSE_Y) st.lateGeese++;
   }
   for (const gate of st.gates) {
+    // Bounce inside [span, width - span] so the lily-pad oval (drawn with
+    // radius `span` around gate.x) and its label stay fully on the canvas.
+    const lo = gate.span;
+    const hi = WORLD.width - gate.span;
+    if (lo > hi) { gate.x = WORLD.width / 2; continue; }
     gate.x += gate.drift;
-    if (gate.x < 6) { gate.x = 6; gate.drift *= -1; }
-    else if (gate.x > WORLD.width - 6) { gate.x = WORLD.width - 6; gate.drift *= -1; }
+    if (gate.x < lo) { gate.x = lo; gate.drift *= -1; }
+    else if (gate.x > hi) { gate.x = hi; gate.drift *= -1; }
   }
 
   applyGates(st);

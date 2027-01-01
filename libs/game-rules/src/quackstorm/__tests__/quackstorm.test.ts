@@ -551,8 +551,8 @@ describe("stars reward play", () => {
 
   test("the × opener earns strictly more mean stars than the − opener, every level (20 seeds, perfect and weak)", () => {
     // Only the first `crossing.length` offspring of an angry crossing inherit `aimed`
-    // (so multiplied copies don't farm early-pop star credits), and L3 uses a −3 toll
-    // because higher tolls raise anger damage and speed up − clears.
+    // (so multiplied copies don't farm early-pop star credits). Star thresholds were
+    // recalibrated after the gate-clamp fix (#51) so the × opener still outscores −.
     for (const l of LEVELS) {
       for (const bot of [play, playWeak]) {
         const stars = (pick: 0 | 1) => SEEDS.map((seed) => bot(l.id, pick, seed).stars);
@@ -577,7 +577,7 @@ describe("full levels", () => {
   );
 
   test("level 5: the subtractive opener no longer stalls the level (20 seeds)", () => {
-    // Angry survivors carry the −5 toll as Keep damage so the wrong opener stays
+    // Angry survivors carry the −6 toll as Keep damage so the wrong opener stays
     // winnable across all 20 seeds while clearing slower than × (within 1.5×).
     for (let seed = 1; seed <= 20; seed++) {
       const good = play(5, 0, seed);
@@ -757,5 +757,43 @@ describe("opener and controls", () => {
     expect(starsFor(1600, t)).toBe(2); // exactly at the 2-star line
     expect(starsFor(1601, t)).toBe(1); // a slow win is still a win
     expect(starsFor(99999, t)).toBe(1);
+  });
+});
+
+describe("gate drift clamping", () => {
+  test("a gate drifting past its left half-width bounces at span", () => {
+    const out = step(playing({ gates: [gate(9, 50, { kind: "mul", value: 2 }, { x: 14, span: 15, drift: -0.2 })] }));
+    expect(out.gates[0].x).toBe(15);
+    expect(out.gates[0].drift).toBeCloseTo(0.2);
+  });
+
+  test("a gate drifting past its right half-width bounces at width - span", () => {
+    const out = step(playing({ gates: [gate(9, 50, { kind: "mul", value: 2 }, { x: 86, span: 15, drift: 0.2 })] }));
+    expect(out.gates[0].x).toBe(85);
+    expect(out.gates[0].drift).toBeCloseTo(-0.2);
+  });
+
+  test("a stationary gate stays put", () => {
+    const out = step(playing({ gates: [gate(9, 50, { kind: "mul", value: 2 }, { x: 50, span: 15, drift: 0 })] }));
+    expect(out.gates[0].x).toBe(50);
+    expect(out.gates[0].drift).toBe(0);
+  });
+
+  test("a gate too wide for the river centres instead of flipping forever", () => {
+    const out = step(playing({ gates: [gate(9, 50, { kind: "mul", value: 2 }, { x: 20, span: 60, drift: 1 })] }));
+    expect(out.gates[0].x).toBe(WORLD.width / 2);
+  });
+
+  test("every gate on every level stays inside [span, width - span] for thousands of steps", () => {
+    for (const cfg of LEVELS) {
+      let s = chooseGate(createLevel(cfg.id, 42), 0);
+      for (let i = 0; i < 2000; i++) {
+        s = step(s);
+        for (const g of s.gates) {
+          expect(g.x, `L${cfg.id} gate ${g.id} at step ${i}`).toBeGreaterThanOrEqual(g.span);
+          expect(g.x, `L${cfg.id} gate ${g.id} at step ${i}`).toBeLessThanOrEqual(WORLD.width - g.span);
+        }
+      }
+    }
   });
 });

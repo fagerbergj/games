@@ -67,7 +67,7 @@ const div = (value: number): GateOp => ({ kind: "div", value });
 
 /**
  * Level progression and tuning invariants (verified by the bot suite in `quackstorm.test.ts`):
- * - Openers stay small (×3–×5 vs −3–−5); subtractive survivors keep − clears within 1.5× of ×.
+ * - Openers stay small (×3–×4 vs −3–−6); subtractive survivors keep − clears within 1.5× of ×.
  * - First gate is static on L1 and narrows/drifts on L2–L5; L1 delays its first wave (600 steps).
  * - Goose lanes widen L1 (46–54, reachable from center) → L2 (44–56) → L3–L5; multi-goose waves stagger.
  * - L1–L2 end after `maxWaves`; L3–L5 run endless growing waves so ignoring gates loses to the flood.
@@ -82,7 +82,7 @@ export const LEVELS: LevelConfig[] = [
       { label: "×3", op: mul(3) },
       { label: "−3", op: sub(3) },
     ],
-    starTimes: { three: 790, two: 1500 },
+    starTimes: { three: 626, two: 896 },
     firstGate: { x: 50, y: 78, span: 11, drift: 0 },
     upperGates: [
       { x: 40, y: 55, span: 16, drift: 0.12, op: null },
@@ -96,9 +96,9 @@ export const LEVELS: LevelConfig[] = [
     narrator: "The geese heard about the bread. They brought friends.",
     choice: [
       { label: "×4", op: mul(4) },
-      { label: "−4", op: sub(4) },
+      { label: "−3", op: sub(3) },
     ],
-    starTimes: { three: 1225, two: 1345 }, // two: one second past the weak bot's worst 20-seed × clear (1285), so 1★ is for genuinely slow clears
+    starTimes: { three: 1003, two: 1211 }, // recalibrated after the gate-clamp fix (#51): gates no longer drift off-canvas, so clears are faster and the − stream is more competitive
     firstGate: { x: 50, y: 78, span: 11, drift: 0.15 },
     upperGates: [
       { x: 35, y: 58, span: 15, drift: 0.14, op: mul(2) },
@@ -119,10 +119,10 @@ export const LEVELS: LevelConfig[] = [
     keepHp: 320,
     narrator: "Somewhere a goose is already filing a complaint.",
     choice: [
-      { label: "×5", op: mul(5) },
-      { label: "−3", op: sub(3) },
+      { label: "×4", op: mul(4) },
+      { label: "−4", op: sub(4) },
     ],
-    starTimes: { three: 1466, two: 1800 },
+    starTimes: { three: 1121, two: 1646 }, // recalibrated after the gate-clamp fix (#51)
     firstGate: { x: 50, y: 78, span: 10.5, drift: 0.16 },
     upperGates: [
       { x: 30, y: 62, span: 15, drift: 0.16, op: mul(2) },
@@ -145,7 +145,7 @@ export const LEVELS: LevelConfig[] = [
       { label: "×4", op: mul(4) },
       { label: "−4", op: sub(4) },
     ],
-    starTimes: { three: 1525, two: 1800 },
+    starTimes: { three: 1196, two: 2184 }, // recalibrated after the gate-clamp fix (#51)
     firstGate: { x: 50, y: 78, span: 10, drift: 0.17 },
     upperGates: [
       { x: 30, y: 64, span: 14, drift: 0.18, op: mul(2) },
@@ -157,23 +157,23 @@ export const LEVELS: LevelConfig[] = [
   },
   {
     id: 5,
-    keepHp: 440,
+    keepHp: 460,
     narrator: "Final gate. The Big Mama is listening. Make it count.",
     choice: [
       { label: "×3", op: mul(3) },
-      { label: "−5", op: sub(5) },
+      { label: "−6", op: sub(6) },
     ],
-    starTimes: { three: 5935, two: 6172 },
-    firstGate: { x: 50, y: 78, span: 10, drift: 0.18 },
-    // One −10 toll above the opener (the −5 survivor's anger carries the stream
+    starTimes: { three: 6041, two: 7525 }, // recalibrated after the gate-clamp fix (#51)
+    firstGate: { x: 50, y: 78, span: 9, drift: 0.18 },
+    // One −10 toll above the opener (the −6 survivor's anger carries the stream
     // through it), and no mystery egg: the final level's tolls are knowable.
     upperGates: [
-      { x: 30, y: 66, span: 14, drift: 0.2, op: sub(10) },
-      { x: 70, y: 58, span: 14, drift: -0.2, op: div(2) },
-      { x: 40, y: 48, span: 14, drift: 0.2, op: mul(2) },
-      { x: 60, y: 38, span: 14, drift: -0.2, op: mul(2) },
-      { x: 50, y: 28, span: 14, drift: 0.2, op: div(2) },
-      { x: 45, y: 24, span: 14, drift: -0.2, op: div(2) },
+      { x: 30, y: 66, span: 14, drift: 0.28, op: sub(10) },
+      { x: 70, y: 58, span: 14, drift: -0.28, op: div(2) },
+      { x: 40, y: 48, span: 14, drift: 0.28, op: mul(2) },
+      { x: 60, y: 38, span: 14, drift: -0.28, op: mul(2) },
+      { x: 50, y: 28, span: 14, drift: 0.28, op: div(2) },
+      { x: 45, y: 24, span: 14, drift: -0.28, op: div(2) },
     ],
     // Endless growth starts later (wave 46) and slower (+1 every 8 waves): the
     // final level is long (the − opener runs past wave 90), so the growth has to
