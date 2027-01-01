@@ -86,6 +86,15 @@ describe("item 8: chip-based betting", () => {
     expect(commitButton).toHaveTextContent("Place bet of $25");
   });
 
+  test("reports the staged wager as chips are added and cleared", () => {
+    const onStagedWagerChange = vi.fn();
+    render(<BettingControls bankroll={500} pendingBet={0} lastWager={0} onBet={() => {}} onStagedWagerChange={onStagedWagerChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add $25 chip" }));
+    expect(onStagedWagerChange).toHaveBeenLastCalledWith(25);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(onStagedWagerChange).toHaveBeenLastCalledWith(0);
+  });
+
   test("with nothing staged, the commit control's visible text still explains what to do", () => {
     render(<BettingControls bankroll={500} pendingBet={0} lastWager={0} onBet={() => {}} />);
     const commitButton = screen.getByRole("button", { name: "Add a chip to place a bet" });

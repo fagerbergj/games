@@ -385,6 +385,38 @@ describe("card count moved to a popover beside the seat's own controls", () => {
   });
 });
 
+describe("bankroll pill shows available funds, not just the settled total", () => {
+  test("staging chips reduces the displayed bankroll and labels the staged amount", () => {
+    render(<GamePage />);
+    expect(screen.getByTestId("bankroll-amount")).toHaveTextContent("$500");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add $25 chip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add $25 chip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add $5 chip" }));
+
+    expect(screen.getByTestId("bankroll-amount")).toHaveTextContent("$445");
+    expect(screen.getByText(/· \$55 staged/)).toBeInTheDocument();
+  });
+
+  test("a dealt hand shows available funds with the live bet reserved", () => {
+    setDeck([8, 4, 7, 5]);
+    render(<GamePage />);
+    placeBetViaChips(50);
+    flush();
+
+    expect(screen.getByTestId("bankroll-amount")).toHaveTextContent("$450");
+    expect(screen.getByText(/· \$50 bet/)).toBeInTheDocument();
+  });
+
+  test("at result the settled total shows with no reserved label", () => {
+    dealToResult([9, 8], 7, 6, [9], 50); // player 17, dealer busts — wins $50
+    flush();
+
+    expect(screen.getByTestId("bankroll-amount")).toHaveTextContent("$550");
+    expect(screen.queryByText(/· \$50/)).not.toBeInTheDocument();
+  });
+});
+
 describe("the next hand is prefilled and one tap away, no Deal button", () => {
   test("New Round prefills the previous wager as an uncommitted bet; tapping it deals immediately", () => {
     dealToResult([9, 8], 7, 6, [9], 50);
