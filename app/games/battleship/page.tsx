@@ -6,6 +6,7 @@ import { useGameSocket } from "../../hooks/useGameSocket";
 import RoomLobby, { BUTTON } from "../../components/room-lobby";
 import Placement from "./components/placement";
 import Battle from "./components/battle";
+import LobbyInfo from "./components/lobby-info";
 
 function Room({ room, send }: { room: BattleshipSnapshot; send: (m: ClientMessage) => void }) {
   const { you, phase, boards } = room;
@@ -20,7 +21,7 @@ function Room({ room, send }: { room: BattleshipSnapshot; send: (m: ClientMessag
 }
 
 export default function BattleshipPage() {
-  const { room, error, create, join, send, leave } = useGameSocket<BattleshipSnapshot, ClientMessage>("battleship");
+  const { room, error, connecting, create, join, send, leave } = useGameSocket<BattleshipSnapshot, ClientMessage>("battleship");
   const opponent = room && room.you.seat !== null ? room.players[room.you.seat === 0 ? 1 : 0] : null;
 
   return (
@@ -45,7 +46,10 @@ export default function BattleshipPage() {
             <Room room={room} send={send} />
           </>
         ) : (
-          <RoomLobby onCreate={create} onJoin={join} error={error} />
+          <>
+            <RoomLobby onCreate={create} onJoin={join} error={error} connecting={connecting} />
+            <LobbyInfo />
+          </>
         )}
       </main>
     </div>
