@@ -13,11 +13,15 @@ function getPositionLabel(row: number, col: number): string {
   return SHORT_LABELS[requiredEdgeRank(row, col) ?? 0] ?? "M";
 }
 
-/** Ring class marking a placed card as in (green) or out of (red) its winning edge slot; "" off the edges. */
+/** Ring for a placed card on a face-card slot: green when the face card matches the slot, amber when a
+ *  number card legally occupies it (blocking the winning slot until the discard phase), red only for a
+ *  face card in a wrong face slot. "" off the edges. */
 export function getCardHighlightClass(card: Card | null | undefined, row: number, col: number): string {
   const required = requiredEdgeRank(row, col);
   if (!card || required === null) return "";
-  return card.rank === required ? "ring-2 ring-green-400" : "ring-2 ring-red-500";
+  if (card.rank === required) return "ring-2 ring-green-400";
+  if (card.rank >= 1 && card.rank <= 10) return "ring-2 ring-amber-400";
+  return "ring-2 ring-red-500";
 }
 
 export function getRankCounts(rank: number, gameState: GameState): { boardPositions: string[]; discard: number; deck: number } {

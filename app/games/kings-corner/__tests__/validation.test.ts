@@ -129,6 +129,45 @@ describe("Validation", () => {
       expect(isValidGridPosition(card, gameState, 2, 2)).toBe(true);
     });
 
+    it("should allow number cards (including Ace) on corners and edges", () => {
+      const gameState: GameState = {
+        id: "1",
+        players: [{ id: "p1", name: "P1", hand: [], score: 0 }],
+        deck: [],
+        discardPile: [],
+        currentTurn: 0,
+        phase: "playing",
+        cheatCount: 0,
+        grid: Array(4).fill(null).map(() => Array(4).fill(null)),
+      };
+      const ace: Card = { id: "1", suit: "hearts", rank: 1, faceUp: true };
+      const five: Card = { id: "2", suit: "spades", rank: 5, faceUp: true };
+      // Number cards may go in any empty spot, including temporarily on face-card slots.
+      expect(isValidGridPosition(ace, gameState, 0, 0)).toBe(true);
+      expect(isValidGridPosition(ace, gameState, 3, 3)).toBe(true);
+      expect(isValidGridPosition(five, gameState, 0, 1)).toBe(true);
+      expect(isValidGridPosition(five, gameState, 1, 0)).toBe(true);
+      expect(isValidGridPosition(five, gameState, 3, 2)).toBe(true);
+    });
+
+    it("should deny face cards in the center", () => {
+      const gameState: GameState = {
+        id: "1",
+        players: [{ id: "p1", name: "P1", hand: [], score: 0 }],
+        deck: [],
+        discardPile: [],
+        currentTurn: 0,
+        phase: "playing",
+        cheatCount: 0,
+        grid: Array(4).fill(null).map(() => Array(4).fill(null)),
+      };
+      for (const rank of [13, 12, 11]) {
+        const card: Card = { id: `face-${rank}`, suit: "hearts", rank, faceUp: true };
+        expect(isValidGridPosition(card, gameState, 1, 1)).toBe(false);
+        expect(isValidGridPosition(card, gameState, 2, 2)).toBe(false);
+      }
+    });
+
     it("should deny placing on occupied spot", () => {
       const gameState: GameState = {
         id: "1",

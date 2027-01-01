@@ -109,7 +109,7 @@ function HostControls({ room, send }: { room: RoomSnapshot; send: Send }) {
 }
 
 export default function MultiplayerBlackjackPage() {
-  const { room, error, create, join, send, leave } = useGameSocket<RoomSnapshot, ClientMessage>("blackjack");
+  const { room, error, connecting, create, join, send, leave } = useGameSocket<RoomSnapshot, ClientMessage>("blackjack");
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
@@ -133,7 +133,7 @@ export default function MultiplayerBlackjackPage() {
             <Table room={room} send={send} />
           </>
         ) : (
-          <RoomLobby onCreate={create} onJoin={join} error={error} />
+          <RoomLobby onCreate={create} onJoin={join} error={error} connecting={connecting} />
         )}
       </main>
     </div>
