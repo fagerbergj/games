@@ -84,13 +84,28 @@ describe("exactly one deal-again-style control at result", () => {
     expect(screen.getAllByRole("button", { name: "New Round" })).toHaveLength(1);
   });
 
-  test("header New Hand is available mid-hand, where there is no other reset control", () => {
-    setDeck([8, 4, 7, 5]);
+  test("no New Hand header button during a live hand, so a hand cannot be silently forfeited", () => {
+    setDeck([8, 4, 7, 5, 9]);
     render(<GamePage />);
     placeBetViaChips(50);
     flush();
 
-    expect(screen.getByRole("button", { name: "New Hand" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hit" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New Hand" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Stand" }));
+    expect(screen.getByText(/dealer is drawing/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New Hand" })).not.toBeInTheDocument();
+  });
+
+  test("no New Hand header button during the insurance phase", () => {
+    setDeck([10, 6, 1, 9]); // dealer shows an ace, hole card is not a ten-value
+    render(<GamePage />);
+    placeBetViaChips(100);
+    flush();
+
+    expect(screen.getByText(/insurance — dealer shows an ace/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New Hand" })).not.toBeInTheDocument();
   });
 
   test("New Round renders in the seat's action zone, the same spot Hit/Stand occupied", () => {
