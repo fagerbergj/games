@@ -152,12 +152,16 @@ export function resign(state: BattleshipState, seat: Seat): BattleshipState | st
   return { ...state, phase: "over", winner: other(seat) };
 }
 
+const MAX_FLEET_ATTEMPTS = 1_000;
+
 /** A legal random fleet. `rng` is uniform [0, 1), like Math.random. */
 export function randomFleet(rng: () => number): Placement[] {
   const fleet: Placement[] = [];
   for (const { id, length } of FLEET) {
-    // ponytail: rejection sampling; 17 cells on 100 always fits, so this ends after a few draws.
-    for (;;) {
+    // ponytail: rejection sampling; 17 cells on 100 always fits, bounded against degenerate RNGs.
+    let placed = false;
+    const taken = new Set(fleet.flatMap(shipCells).map(key));
+    for (let attempt = 0; attempt < MAX_FLEET_ATTEMPTS; attempt++) {
       const vertical = rng() < 0.5;
       const span = BOARD_SIZE - length + 1;
       const p: Placement = {
@@ -165,12 +169,13 @@ export function randomFleet(rng: () => number): Placement[] {
         row: Math.floor(rng() * (vertical ? span : BOARD_SIZE)),
         col: Math.floor(rng() * (vertical ? BOARD_SIZE : span)),
       };
-      const taken = new Set(fleet.flatMap(shipCells).map(key));
       if (shipCells(p).every(c => !taken.has(key(c)))) {
         fleet.push(p);
+        placed = true;
         break;
       }
     }
+    if (!placed) throw new Error(`Failed to place ${id} after ${MAX_FLEET_ATTEMPTS} attempts`);
   }
   return fleet;
 }
