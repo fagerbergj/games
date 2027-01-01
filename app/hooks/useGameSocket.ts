@@ -42,19 +42,15 @@ export function useGameSocket<View, Msg extends { type: string }>(game: GameId) 
   type Out = Msg | RoomMessage;
   const [room, setRoom] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // True from a create/join (or a stored-session rejoin) until the server joins us, errors, or the socket drops.
+  // True from a create/join (or a stored-session rejoin) until joined/error/dropped for good; a scheduled retry keeps it true.
   const [connecting, setConnecting] = useState(false);
   // What to say on (re)connect; each new value opens a fresh socket. `attempt` forces a redial.
   const [target, setTarget] = useState<{ hello: RoomMessage; name: string; attempt: number } | null>(null);
   const socket = useRef<WebSocket | null>(null);
   // Frames sent while (re)connecting; flushed once the server has re-attached us to the room.
   const queue = useRef<Out[]>([]);
-  // Mirrors `connecting` so `connect` can reject a second attempt before React re-renders.
   const pendingRef = useRef(false);
-  const setPending = (pending: boolean) => {
-    pendingRef.current = pending;
-    setConnecting(pending);
-  };
+  const setPending = (pending: boolean) => { pendingRef.current = pending; setConnecting(pending); };
 
   useEffect(() => {
     const s = loadSession(game);
@@ -108,6 +104,7 @@ export function useGameSocket<View, Msg extends { type: string }>(game: GameId) 
         return;
       }
       const delay = Math.min(RETRY_MS * 2 ** (attempt - 1), MAX_RETRY_MS);
+      setPending(true); // stay pending through the backoff and the retried attempt
       retry = setTimeout(() => setTarget({ hello: rejoin(game, s), name: s.name, attempt }), delay);
     };
     return () => {

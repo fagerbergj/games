@@ -183,6 +183,22 @@ describe("reconnecting", () => {
     expect(again.sent.at(-1)).toEqual({ type: "bet", amount: 25 });
   });
 
+  test("a rejoin dropped before joining keeps the lobby connecting through the retry", () => {
+    sessionStorage.setItem("blackjack_mp_session", JSON.stringify({ code: "K7QX2M", token: "old", name: "Ann" }));
+    render(<MultiplayerBlackjackPage />);
+    const first = FakeSocket.last;
+    expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
+    first.drop();
+    expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
+    expect(screen.getByRole("button", { name: "Create room" })).toBeDisabled();
+    act(() => vi.advanceTimersByTime(1000));
+    const again = FakeSocket.last;
+    expect(again).not.toBe(first);
+    again.open();
+    again.push({ type: "joined", code: "K7QX2M", token: "tok" });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   test("a rejoin that never connects gives up with an error but keeps the session for a refresh", () => {
     const session = JSON.stringify({ code: "K7QX2M", token: "old", name: "Ann" });
     sessionStorage.setItem("blackjack_mp_session", session);
