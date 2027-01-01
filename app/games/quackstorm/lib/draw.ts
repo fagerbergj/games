@@ -1,4 +1,4 @@
-import { opLabel, WORLD, MAX_BREAD, type QuackstormState } from "@game-rules/quackstorm";
+import { gooseThreat, LATE_GOOSE_Y, opLabel, WORLD, type QuackstormState } from "@game-rules/quackstorm";
 
 /**
  * Screen-space helpers: the 100x100 world maps to the whole canvas. Positions use
@@ -85,18 +85,70 @@ function drawDucklings(ctx: CanvasRenderingContext2D, c: ReturnType<typeof makeC
   }
 }
 
+/** The loss zone: from the kill line (LATE_GOOSE_Y) to the cannon. Drawn under
+ * the entities so a goose inside it is visibly inside danger, not just deep. */
+function drawDangerBand(ctx: CanvasRenderingContext2D, c: ReturnType<typeof makeCtx>) {
+  ctx.fillStyle = "rgba(248,113,113,0.16)";
+  ctx.fillRect(0, c.sy(LATE_GOOSE_Y), c.W, c.sy(WORLD.cannonY) - c.sy(LATE_GOOSE_Y));
+  ctx.strokeStyle = "#f87171";
+  ctx.lineWidth = Math.max(1, c.us * 0.4);
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(0, c.sy(LATE_GOOSE_Y));
+  ctx.lineTo(c.W, c.sy(LATE_GOOSE_Y));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#fecaca";
+  ctx.font = `bold ${Math.round(c.H * 0.022)}px system-ui, sans-serif`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("DANGER", c.W * 0.04, c.sy(LATE_GOOSE_Y) + c.ry(1.8));
+}
+
 function drawGeese(ctx: CanvasRenderingContext2D, c: ReturnType<typeof makeCtx>, state: QuackstormState) {
-  ctx.fillStyle = "#f8fafc";
+  const threat = gooseThreat(state);
+  const nearestId = threat.nearestY === null
+    ? null
+    : state.geese.reduce((deepest, g) => (g.y > deepest.y ? g : deepest)).id;
   for (const g of state.geese) {
+    // Staggered wave members spawn above the Keep (y < 0): clamp them just
+    // below the Keep strip so the wave is visibly incoming instead of
+    // appearing from off-canvas. The HUD ETA still counts their true y.
+    const displayY = g.y < 0 ? 13 : g.y;
+    const danger = g.y >= LATE_GOOSE_Y;
+    const closing = g.y >= 40;
     const s = c.us * 3;
     const x = c.sx(g.x);
-    const y = c.sy(g.y);
+    const y = c.sy(displayY);
     ctx.beginPath();
     ctx.moveTo(x, y + s);
     ctx.lineTo(x - s, y - s);
     ctx.lineTo(x + s, y - s);
     ctx.closePath();
+    ctx.fillStyle = danger ? "#fca5a5" : "#f8fafc";
     ctx.fill();
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = Math.max(1, c.us * 0.35);
+    ctx.stroke();
+    if (closing) {
+      ctx.beginPath();
+      ctx.arc(x, y, s * 1.6, 0, Math.PI * 2);
+      ctx.strokeStyle = danger ? "#ef4444" : "#f59e0b";
+      ctx.lineWidth = Math.max(1.5, c.us * 0.45);
+      ctx.stroke();
+    }
+    if (g.id === nearestId && threat.distanceToCannon !== null && threat.stepsToCannon !== null) {
+      const label = `${Math.round(threat.distanceToCannon)} to cannon · ~${(threat.stepsToCannon / 60).toFixed(1)}s`;
+      ctx.font = `bold ${Math.round(c.H * 0.022)}px system-ui, sans-serif`;
+      const textWidth = ctx.measureText(label).width;
+      const tagX = Math.min(x + s + 6, c.W - textWidth - 12);
+      ctx.fillStyle = danger ? "#991b1b" : "#111827";
+      ctx.fillRect(tagX, y - c.ry(1.4), textWidth + 12, c.ry(2.8));
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, tagX + 6, y);
+    }
   }
 }
 
@@ -118,21 +170,6 @@ function drawCannon(ctx: CanvasRenderingContext2D, c: ReturnType<typeof makeCtx>
   ctx.setLineDash([]);
 }
 
-function drawBread(ctx: CanvasRenderingContext2D, c: ReturnType<typeof makeCtx>, state: QuackstormState) {
-  const pad = c.W * 0.04;
-  const w = c.W - pad * 2;
-  const y = c.sy(92);
-  ctx.fillStyle = "rgba(0,0,0,0.45)";
-  ctx.fillRect(pad, y, w, c.ry(2.4));
-  const full = state.bread >= MAX_BREAD;
-  ctx.fillStyle = full ? "#f97316" : "#fbbf24";
-  ctx.fillRect(pad, y, w * (state.bread / MAX_BREAD), c.ry(2.4));
-  ctx.fillStyle = "#fff7ed";
-  ctx.font = `${Math.round(c.H * 0.022)}px system-ui, sans-serif`;
-  ctx.textAlign = "left";
-  ctx.fillText(full ? "BIG MAMA READY 🦆" : "bread", pad + 4, y - c.ry(1.6));
-}
-
 /** Draw one engine state onto the canvas. */
 export function drawGame(ctx: CanvasRenderingContext2D, W: number, H: number, state: QuackstormState) {
   const c = makeCtx(W, H);
@@ -142,22 +179,11 @@ export function drawGame(ctx: CanvasRenderingContext2D, W: number, H: number, st
   ctx.fillStyle = water;
   ctx.fillRect(0, 0, W, H);
 
+  drawDangerBand(ctx, c);
   drawKeep(ctx, c);
   drawGates(ctx, c, state);
   drawKeepHp(ctx, c, state);
   drawDucklings(ctx, c, state);
   drawGeese(ctx, c, state);
   drawCannon(ctx, c, state);
-  drawBread(ctx, c, state);
-  drawFlock(ctx, c, state);
-}
-
-/** The live flock size — the genre's main feedback, on the cannon strip. */
-function drawFlock(ctx: CanvasRenderingContext2D, c: ReturnType<typeof makeCtx>, state: QuackstormState) {
-  const pad = c.W * 0.04;
-  ctx.fillStyle = "#fde68a";
-  ctx.font = `bold ${Math.round(c.H * 0.026)}px system-ui, sans-serif`;
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillText(`🦆 ×${state.ducklings.length}`, pad, c.sy(98.5));
 }
