@@ -10,27 +10,32 @@ export function useDiscardSelection(
   setGameState: Dispatch<SetStateAction<GameState | null>>,
 ) {
   const [selected, setSelected] = useState<Pos | null>(null);
-  const [highlighted, setHighlighted] = useState<Pos[]>([]);
+  const [candidates, setCandidates] = useState<Pos[]>([]);
 
   const clear = () => {
     setSelected(null);
-    setHighlighted([]);
+    setCandidates([]);
   };
 
-  const discard = (gs: GameState, positions: Pos[]) => {
-    const grid = gs.grid.map(r => [...r]);
-    const removed = positions.map(p => grid[p.row][p.col]!);
-    positions.forEach(p => { grid[p.row][p.col] = null; });
-    setGameState(prev => (prev ? { ...prev, grid, discardPile: [...prev.discardPile, ...removed] } : null));
+  const discard = (positions: Pos[]) => {
+    // Mutate from the latest state inside the updater, not a snapshot captured at click time.
+    setGameState((prev) => {
+      if (!prev || positions.some((p) => !prev.grid[p.row][p.col])) return prev;
+      const grid = prev.grid.map((r) => [...r]);
+      const removed = positions.map((p) => grid[p.row][p.col]!);
+      positions.forEach((p) => { grid[p.row][p.col] = null; });
+      return { ...prev, grid, discardPile: [...prev.discardPile, ...removed] };
+    });
     clear();
   };
 
   const select = (gs: GameState, pos: Pos) => {
     setSelected(pos);
-    setHighlighted(
+    setCandidates(
       findPairsAddingTo10(gs.grid)
-        .filter(pair => pair.some(p => p.row === pos.row && p.col === pos.col))
-        .flat(),
+        .filter((pair) => pair.some((p) => p.row === pos.row && p.col === pos.col))
+        .flat()
+        .filter((p) => p.row !== pos.row || p.col !== pos.col),
     );
   };
 
@@ -39,14 +44,17 @@ export function useDiscardSelection(
     const cell = gameState.grid[row][col];
     if (!cell) return;
     const pos = { row, col };
-    if (cell.rank === 10) return discard(gameState, [pos]);
+    if (cell.rank === 10) return discard([pos]);
+    // Face cards (11-13) can never pair to 10, so they are not selectable.
+    if (cell.rank > 9) return;
     if (selected?.row === row && selected.col === col) return clear();
     const selectedCell = selected && gameState.grid[selected.row][selected.col];
-    if (selected && selectedCell && selectedCell.rank + cell.rank === 10) return discard(gameState, [selected, pos]);
+    if (selected && selectedCell && selectedCell.rank + cell.rank === 10) return discard([selected, pos]);
     select(gameState, pos);
   };
 
-  const isHighlighted = (row: number, col: number) => highlighted.some(p => p.row === row && p.col === col);
+  const isSelected = (row: number, col: number) => selected?.row === row && selected.col === col;
+  const isPairCandidate = (row: number, col: number) => candidates.some((p) => p.row === row && p.col === col);
 
-  return { selected, click, clear, isHighlighted };
+  return { selected, click, clear, isSelected, isPairCandidate };
 }
