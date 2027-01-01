@@ -40,7 +40,20 @@ test("the page opens in the fake-ad choice: narrator, both gates, the controls h
   expect(screen.getByText(`“${l1.narrator}”`)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: l1.choice[0].label })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: l1.choice[1].label })).toBeInTheDocument();
-  expect(screen.getByText("Drag to aim · hold to fire bread")).toBeInTheDocument();
+  expect(screen.getByText("Drag to aim · hold to fire — one duckling every 0.5s")).toBeInTheDocument();
+});
+
+test("the HUD above the canvas explains bread, ducks, goose threat, and firing", async () => {
+  render(<QuackstormPage />);
+  expect(screen.getByText("Bread")).toBeInTheDocument();
+  expect(screen.getByText(/Ducks on river/)).toBeInTheDocument();
+  expect(screen.getByText(/No geese on the river/)).toBeInTheDocument();
+  expect(screen.getByText(/Hold to fire/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: l1.choice[0].label }));
+  await waitFor(() => expect(screen.queryByText(`“${l1.narrator}”`)).not.toBeInTheDocument());
+  expect(screen.getByText("Bread")).toBeInTheDocument();
+  expect(screen.getByText(/Ducks on river/)).toBeInTheDocument();
+  expect(screen.getByText(/Hold to fire/)).toBeInTheDocument();
 });
 
 test("picking a gate starts the level: the choice overlay goes away, the river stays", async () => {

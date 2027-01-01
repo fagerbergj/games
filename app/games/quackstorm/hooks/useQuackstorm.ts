@@ -2,13 +2,34 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  chooseGate, createLevel, levelCount, setAim, setHolding, step,
-  type GateOp, type QuackstormState, type Phase,
+  chooseGate, createLevel, gooseThreat, levelCount, setAim, setHolding, step,
+  type GateOp, type GooseThreat, type QuackstormState, type Phase,
 } from "@game-rules/quackstorm";
 import { drawGame } from "../lib/draw";
 
 const STEP_MS = 1000 / 60;
 const MAX_LAG_MS = 250;
+/** HUD snapshot cadence: every 6 steps (~100ms), never every frame. */
+const HUD_EVERY_STEPS = 6;
+
+/** Throttled HUD snapshot: plain values derived from one engine state. */
+export interface QuackstormHud {
+  bread: number;
+  duckCount: number;
+  holding: boolean;
+  fireCooldown: number;
+  threat: GooseThreat;
+}
+
+function hudSnapshot(state: QuackstormState): QuackstormHud {
+  return {
+    bread: state.bread,
+    duckCount: state.ducklings.length,
+    holding: state.holding,
+    fireCooldown: state.fireCooldown,
+    threat: gooseThreat(state),
+  };
+}
 
 export interface QuackstormControls {
   phase: Phase;
@@ -17,6 +38,7 @@ export interface QuackstormControls {
   levelCount: number;
   narrator: string;
   choice: { label: string; op: GateOp }[];
+  hud: QuackstormHud;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   onPointerDown: (e: React.PointerEvent) => void;
   onPointerMove: (e: React.PointerEvent) => void;
@@ -29,11 +51,11 @@ export interface QuackstormControls {
 export function useQuackstorm(): QuackstormControls {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef<QuackstormState | null>(null);
-  const aimRef = useRef(false);
+  const aimRef = useRef(false); const lastHudStepRef = useRef(-Infinity);
 
   const [phase, setPhase] = useState<Phase>("choice");
-  const [stars, setStars] = useState(0);
-  const [level, setLevel] = useState(1);
+  const [hud, setHud] = useState<QuackstormHud>(() => hudSnapshot(createLevel(1, 1235)));
+  const [stars, setStars] = useState(0); const [level, setLevel] = useState(1);
   const [narrator, setNarrator] = useState("");
   const [choice, setChoice] = useState<{ label: string; op: GateOp }[]>([]);
 
@@ -45,6 +67,8 @@ export function useQuackstorm(): QuackstormControls {
     setStars(0);
     setNarrator(stateRef.current.narrator);
     setChoice(stateRef.current.choice.map((c) => ({ label: c.label, op: c.op })));
+    lastHudStepRef.current = stateRef.current.stepCount;
+    setHud(hudSnapshot(stateRef.current));
   }, []);
 
   // The simulation: a fixed-step loop that advances the engine and paints the canvas.
@@ -67,6 +91,10 @@ export function useQuackstorm(): QuackstormControls {
       if (cur.phase !== phase || (cur.phase === "won" && cur.stars !== stars)) {
         setPhase(cur.phase);
         setStars(cur.stars);
+      }
+      if (cur.stepCount - lastHudStepRef.current >= HUD_EVERY_STEPS) {
+        lastHudStepRef.current = cur.stepCount;
+        setHud(hudSnapshot(cur));
       }
       const ctx = canvas.getContext("2d");
       if (ctx) drawGame(ctx, canvas.width, canvas.height, cur);
@@ -115,10 +143,10 @@ export function useQuackstorm(): QuackstormControls {
       const st = stateRef.current;
       if (st && st.phase === "choice") {
         stateRef.current = chooseGate(st, index);
-        // The engine has already switched to "playing": reflect it in the same
-        // commit as the click, not on the next animation frame, so the choice
-        // overlay unmounts before it can swallow a press meant for the canvas.
+        // Reflect "playing" in this commit so the overlay unmounts before swallowing a press.
         setPhase("playing");
+        lastHudStepRef.current = stateRef.current.stepCount;
+        setHud(hudSnapshot(stateRef.current));
       }
     },
     [],
@@ -133,5 +161,5 @@ export function useQuackstorm(): QuackstormControls {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally run once on mount; stateRef guards re-entry
   }, []);
 
-  return { phase, stars, level, levelCount, narrator, choice, canvasRef, onPointerDown, onPointerMove, onPointerUp, choose, replay, next };
+  return { phase, stars, level, levelCount, narrator, choice, hud, canvasRef, onPointerDown, onPointerMove, onPointerUp, choose, replay, next };
 }

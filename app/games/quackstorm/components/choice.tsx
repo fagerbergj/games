@@ -45,7 +45,7 @@ export default function Choice({ narrator, choice, onPick }: ChoiceProps) {
           </div>
         ))}
       </div>
-      <p className="text-zinc-300 text-sm">Drag to aim · hold to fire bread</p>
+      <p className="text-zinc-300 text-sm">Drag to aim · hold to fire — one duckling every 0.5s</p>
     </div>
   );
 }

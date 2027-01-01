@@ -326,6 +326,48 @@ function starTime(st: QuackstormState): number {
   return st.stepCount + LATE_GOOSE_PENALTY * st.lateGeese - EARLY_POP_BONUS * st.earlyPops;
 }
 
+export type GooseThreatStatus = "none" | "approaching" | "closing" | "danger";
+
+/** Read-only view of the goose loss condition, for the HUD and canvas. */
+export interface GooseThreat {
+  status: GooseThreatStatus;
+  /** Deepest goose's y (the maximum), including off-canvas wave members. */
+  nearestY: number | null;
+  /** World units from the nearest goose to the cannon line. */
+  distanceToCannon: number | null;
+  /** Fixed steps until the nearest goose reaches the cannon line. */
+  stepsToCannon: number | null;
+  /** Fixed steps until the next wave spawns, or null when no waves remain. */
+  nextWaveInSteps: number | null;
+}
+
+/**
+ * Derive the goose threat from a state. Pure and read-only: the HUD and the
+ * canvas both render from this, so they can never disagree about how close a
+ * goose is. Escalation starts well above LATE_GOOSE_Y — 80→94 is only ~40
+ * steps (~0.7s), too late to react — so "closing" begins at y = 40 and the
+ * step count gives the player a usable ETA from spawn.
+ */
+export function gooseThreat(state: QuackstormState): GooseThreat {
+  const wavesRemain = state.endlessEvery > 0 || state.waveNumber < state.maxWaves;
+  const nextWaveInSteps = wavesRemain ? Math.max(0, state.nextWaveAt - state.stepCount) : null;
+  const nearest = state.geese.reduce<Goose | undefined>(
+    (deepest, g) => (!deepest || g.y > deepest.y ? g : deepest),
+    undefined,
+  );
+  if (!nearest) {
+    return { status: "none", nearestY: null, distanceToCannon: null, stepsToCannon: null, nextWaveInSteps };
+  }
+  const distanceToCannon = WORLD.cannonY - nearest.y;
+  return {
+    status: nearest.y >= LATE_GOOSE_Y ? "danger" : nearest.y >= 40 ? "closing" : "approaching",
+    nearestY: nearest.y,
+    distanceToCannon,
+    stepsToCannon: Math.ceil(distanceToCannon / GOOSE_SPEED),
+    nextWaveInSteps,
+  };
+}
+
 /** End the level on a dead Keep (starring the clear) or a goose at the cannon. */
 function finishIfDone(st: QuackstormState): void {
   if (st.keepHp <= 0) {

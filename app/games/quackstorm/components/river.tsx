@@ -33,7 +33,10 @@ export default function River({ canvasRef, onPointerDown, onPointerMove, onPoint
         touchAction: "none",
         // Cap the width by the viewport height too, so the cannon strip is never
         // clipped off the bottom on short desktop windows (1280x800 et al).
-        width: "min(100%, calc((100vh - 120px) * 0.6), calc((100dvh - 120px) * 0.6))",
+        // The 240px reserve covers the header, the HUD strip above the canvas,
+        // and page padding.
+        width: "min(100%, calc((100vh - 240px) * 0.6), calc((100dvh - 240px) * 0.6))",
+
       }}
     />
   );
