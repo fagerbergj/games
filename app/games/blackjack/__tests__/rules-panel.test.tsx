@@ -110,4 +110,13 @@ describe("tabs group the settings instead of one long column", () => {
     expect(screen.getByText(/^surrender$/i)).toBeInTheDocument();
     expect(screen.getByText(/^insurance$/i)).toBeInTheDocument();
   });
+
+  test("Doubling & splitting documents that any two 10-value cards can be split", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Table rules" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Doubling & splitting" }));
+
+    expect(screen.getByText(/any two 10-value cards.*10, J, Q, or K/i)).toBeVisible();
+    expect(screen.getByText(/Q \+ J/)).toBeVisible();
+  });
 });

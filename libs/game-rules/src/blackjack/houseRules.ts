@@ -42,7 +42,7 @@ export const HOUSE_RULE_LABELS: Record<keyof HouseRules, { title: string; blurb:
   },
   maxSplits: {
     title: "Splits allowed",
-    blurb: "How many times a pair can be split, 0-3 (3 splits = 4 hands). 0 disables splitting.",
+    blurb: "How many times a pair can be split, 0-3 (3 splits = 4 hands). 0 disables splitting. Any two 10-value cards — 10, J, Q, or K — count as a pair and can be split (e.g. Q + J).",
   },
   splitAcesOneCardOnly: {
     title: "Split aces get one card",
