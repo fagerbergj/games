@@ -14,7 +14,7 @@ import { GameOverDialog, WonDialog } from "./components/end-dialogs";
 import { getCardSymbol } from "./lib/deck";
 import { findPairsAddingTo10 } from "./lib/validation";
 
-function ClearedGridBanner({
+export function ClearedGridBanner({
   gameState,
   selected,
   hasPartner,
@@ -29,7 +29,7 @@ function ClearedGridBanner({
   return (
     <div className="text-green-400 font-bold mt-2">
       <p>
-        Grid full — {cardsRemaining} card{cardsRemaining === 1 ? "" : "s"} remaining · Deck:{" "}
+        {cardsRemaining >= 16 ? "Grid full" : "Discard phase"} — {cardsRemaining} card{cardsRemaining === 1 ? "" : "s"} remaining · Deck:{" "}
         {gameState.deck.length}. Discard pairs summing to 10 (10s clear alone).
       </p>
       {selectedCard && selectedCard.rank >= 1 && selectedCard.rank <= 9 ? (

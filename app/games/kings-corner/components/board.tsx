@@ -27,19 +27,23 @@ export default function Board({ gameState, isSelected, isPairCandidate, onCellCl
       {gameState.grid.map((row, rowIndex) =>
         row.map((cell, colIndex) => {
           // Exactly one ring per cell: discard selection takes precedence over the edge ring.
+          const isCandidate = isPairCandidate(rowIndex, colIndex);
           const selectionClass = isSelected(rowIndex, colIndex)
             ? "ring-4 ring-sky-400"
-            : isPairCandidate(rowIndex, colIndex)
-              ? "ring-2 ring-emerald-300"
+            : isCandidate
+              ? "ring-4 ring-teal-300 shadow-[0_0_12px_rgba(45,212,191,0.9)]"
               : "";
           const ringClass = selectionClass || getCardHighlightClass(cell, rowIndex, colIndex);
+          // Tint the cell background (not a class appended after bg-zinc-100, whose
+          // generated-order precedence is unreliable) so candidates read at a glance.
+          const backgroundClass = cell ? (isCandidate ? "bg-teal-100" : "bg-zinc-100") : emptyCellClass(gameState, rowIndex, colIndex);
           return (
             <div
               key={`${rowIndex}-${colIndex}`}
               onClick={() => onCellClick(rowIndex, colIndex)}
               className={`
                 w-20 h-28 rounded-md flex items-center justify-center relative overflow-hidden cursor-pointer transition-all
-                ${cell ? "bg-zinc-100" : emptyCellClass(gameState, rowIndex, colIndex)}
+                ${backgroundClass}
                 ${ringClass}
               `}
             >

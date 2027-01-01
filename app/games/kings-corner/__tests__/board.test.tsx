@@ -87,8 +87,47 @@ describe("Board discard selection rings", () => {
       />,
     );
     const candidate = cells(container)[1];
-    expect(candidate.className).toContain("ring-emerald-300");
+    expect(candidate.className).toContain("ring-4");
+    expect(candidate.className).toContain("ring-teal-300");
+    expect(candidate.className).toContain("shadow-[0_0_12px_rgba(45,212,191,0.9)]");
+    expect(candidate.className).toContain("bg-teal-100");
+    expect(candidate.className).not.toContain("ring-emerald-300");
     expect(candidate.className).not.toContain("ring-amber-300");
     expect(candidate.className).not.toContain("ring-amber-400");
+  });
+
+  it("shows the teal candidate ring on a face-card spot instead of the amber blocking ring", () => {
+    const state = makeState(undefined, "cleared-grid");
+    state.grid[1][0] = card(6, "six"); // Jack spot: a number card would otherwise get the amber blocking ring
+    const { container } = render(
+      <Board
+        gameState={state}
+        isSelected={noSelection}
+        isPairCandidate={(row, col) => row === 1 && col === 0}
+        onCellClick={() => {}}
+      />,
+    );
+    const candidate = cells(container)[4];
+    expect(candidate.className).toContain("ring-4");
+    expect(candidate.className).toContain("ring-teal-300");
+    expect(candidate.className).toContain("bg-teal-100");
+    expect(candidate.className).not.toContain("ring-amber-400");
+  });
+
+  it("shows the teal candidate ring in the centre, where there is no edge ring", () => {
+    const state = makeState(undefined, "cleared-grid");
+    state.grid[1][1] = card(9, "nine");
+    const { container } = render(
+      <Board
+        gameState={state}
+        isSelected={noSelection}
+        isPairCandidate={(row, col) => row === 1 && col === 1}
+        onCellClick={() => {}}
+      />,
+    );
+    const candidate = cells(container)[5];
+    expect(candidate.className).toContain("ring-4");
+    expect(candidate.className).toContain("ring-teal-300");
+    expect(candidate.className).toContain("bg-teal-100");
   });
 });

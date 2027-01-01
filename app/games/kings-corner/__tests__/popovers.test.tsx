@@ -108,6 +108,17 @@ describe("header Rules popover", () => {
     expect(screen.getByText("Wrong face card")).toBeInTheDocument();
     expect(screen.getByText("Selected card")).toBeInTheDocument();
     expect(screen.getByText("Valid pair partner")).toBeInTheDocument();
+    expect(screen.getByText("Win / loss")).toBeInTheDocument();
+    expect(screen.getByText(/Win by filling every edge spot with its matching face card/)).toBeInTheDocument();
+    expect(screen.getByText(/No Moves Available/)).toBeInTheDocument();
+    expect(screen.getByText(/Cheat reshuffles the deck and/)).toBeInTheDocument();
+
+    const closeButton = screen.getByRole("button", { name: "Close rules" });
+    expect(closeButton.className).toContain("min-w-9");
+    expect(closeButton.className).toContain("min-h-9");
+    const spotGrid = screen.getByText(/Corners \(4 spots\)/).closest("div")!.parentElement!;
+    expect(spotGrid.className).toContain("grid-cols-1");
+    expect(spotGrid.className).toContain("sm:grid-cols-2");
 
     const panel = screen.getByRole("dialog", { name: "Grid rules" });
     expect(panel.className).toContain("top-full");
