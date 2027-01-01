@@ -10,8 +10,8 @@ export default function LobbyInfo() {
     <section aria-labelledby={titleId} className="w-full min-w-0 max-w-sm flex flex-col gap-3 bg-zinc-900/60 border border-zinc-800 rounded-xl px-4 py-3">
       <h2 id={titleId} className="text-sm font-bold text-zinc-100">How to play</h2>
       <ul className="list-disc pl-5 flex flex-col gap-1 text-sm text-zinc-400">
-        <li>Place all five ships on your {BOARD_SIZE}×{BOARD_SIZE} board. Your opponent cannot see them.</li>
-        <li>Take turns firing at the enemy board. Sink all five enemy ships to win.</li>
+        <li>Place all {FLEET.length} ships on your {BOARD_SIZE}×{BOARD_SIZE} board. Your opponent cannot see them.</li>
+        <li>Take turns firing at the enemy board. Sink all {FLEET.length} enemy ships to win.</li>
         <li>The host can turn on salvo: one shot per ship you still have afloat.</li>
       </ul>
       <h3 className="text-sm font-bold text-zinc-100">Your fleet</h3>

@@ -159,8 +159,8 @@ describe("lobby", () => {
   test("shows the How to Play summary and the full ship roster from FLEET", () => {
     render(<BattleshipPage />);
     const info = screen.getByRole("region", { name: "How to play" });
-    expect(within(info).getByText(/Place all five ships/)).toBeInTheDocument();
-    expect(within(info).getByText(/Sink all five enemy ships/)).toBeInTheDocument();
+    expect(within(info).getByText(/Place all 5 ships/)).toBeInTheDocument();
+    expect(within(info).getByText(/Sink all 5 enemy ships/)).toBeInTheDocument();
     expect(within(info).getByText(/salvo/)).toBeInTheDocument();
     for (const { id, length } of FLEET) {
       expect(within(info).getByText(id[0].toUpperCase() + id.slice(1))).toBeInTheDocument();
