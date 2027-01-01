@@ -22,9 +22,6 @@ export default function Placement({ onReady, salvo }: PlacementProps) {
   const [vertical, setVertical] = useState(false);
   const [point, setPoint] = useState<Coord | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  // The ship the player explicitly picked from the list (or dragged). Auto-advanced selection
-  // after a placement does not count: clicking a placed ship then still means "move it".
-  const [explicit, setExplicit] = useState<ShipId | null>(null);
 
   const others = (ship: ShipId | null) => placed.filter(p => p.ship !== ship);
   const fits = (p: Ship) => {
@@ -43,7 +40,6 @@ export default function Placement({ onReady, salvo }: PlacementProps) {
       return;
     }
     setNotice(null);
-    setExplicit(null);
     const fleet = [...others(ship), p];
     setPlaced(fleet);
     setSelected(nextUnplaced(fleet));
@@ -54,14 +50,15 @@ export default function Placement({ onReady, salvo }: PlacementProps) {
     setPlaced(others(ship));
     setSelected(ship);
     setNotice(null);
-    setExplicit(null);
   };
-  // Clicking a placed ship picks it up, unless the player explicitly selected a different ship to
-  // place — then the click is a placement attempt and goes through place(), which rejects the
-  // overlap (with a notice) instead of silently removing the placed ship.
+  // Clicking a placed ship picks it up only when no other ship is selected or the ship itself is
+  // selected (picked from the ship list or dragged). With a different ship selected — however it
+  // became selected, including auto-advance after a placement — the click is a placement attempt
+  // and goes through place(), which rejects the overlap (with a notice) instead of silently
+  // removing the placed ship.
   const activate = (c: Coord) => {
     const hit = placed.find(p => shipCells(p).some(s => same(s, c)));
-    if (hit && (selected === null || selected === hit.ship || explicit !== selected)) pickUp(hit.ship);
+    if (hit && (selected === null || selected === hit.ship)) pickUp(hit.ship);
     else if (selected) place(selected, c);
   };
 
@@ -91,10 +88,10 @@ export default function Placement({ onReady, salvo }: PlacementProps) {
             return (
               <li key={id}>
                 <button type="button" draggable aria-pressed={selected === id}
-                  onDragStart={e => { e.dataTransfer.setData("text/plain", id); setSelected(id); setExplicit(id); }}
-                  onClick={() => { if (done) pickUp(id); else { setSelected(id); setExplicit(id); } }}
+                  onDragStart={e => { e.dataTransfer.setData("text/plain", id); setSelected(id); }}
+                  onClick={() => { if (done) pickUp(id); else setSelected(id); }}
                   className={`${BUTTON} border ${selected === id ? "border-yellow-400 bg-yellow-400/10" : "border-white/15"} ${done ? "text-zinc-500" : ""}`}>
-                  {id} ({length}){done && " ✓"}
+                  {id} ({length}){" "}<span aria-hidden="true" className={`inline-block w-4 text-center ${done ? "visible" : "invisible"}`}>✓</span>
                 </button>
               </li>
             );
@@ -103,8 +100,8 @@ export default function Placement({ onReady, salvo }: PlacementProps) {
         {notice && <p aria-live="polite" className="text-sm text-red-400">{notice}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={rotate} className={`${BUTTON} bg-zinc-700 hover:bg-zinc-600`}>Rotate ({vertical ? "vertical" : "horizontal"})</button>
-          <button type="button" onClick={() => { setPlaced(randomFleet(Math.random)); setSelected(null); setNotice(null); setExplicit(null); }} className={`${BUTTON} bg-zinc-700 hover:bg-zinc-600`}>Random</button>
-          <button type="button" onClick={() => { setPlaced([]); setSelected(FLEET[0].id); setNotice(null); setExplicit(null); }} className={`${BUTTON} bg-zinc-800 hover:bg-zinc-700`}>Clear</button>
+          <button type="button" onClick={() => { setPlaced(randomFleet(Math.random)); setSelected(null); setNotice(null); }} className={`${BUTTON} bg-zinc-700 hover:bg-zinc-600`}>Random</button>
+          <button type="button" onClick={() => { setPlaced([]); setSelected(FLEET[0].id); setNotice(null); }} className={`${BUTTON} bg-zinc-800 hover:bg-zinc-700`}>Clear</button>
         </div>
         {salvo && (
           <label className="flex items-center gap-2 text-sm min-h-11">
