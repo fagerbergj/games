@@ -8,6 +8,7 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./app"),
       "@game-rules": path.resolve(__dirname, "./libs/game-rules/src"),
+      "@games/sentry": path.resolve(__dirname, "./libs/sentry/src/index.ts"),
     },
   },
   test: {

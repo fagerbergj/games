@@ -20,7 +20,8 @@
     ],
     "paths": {
       "@/*": ["./*"],
-      "@game-rules/*": ["./libs/game-rules/src/*"]
+      "@game-rules/*": ["./libs/game-rules/src/*"],
+      "@games/sentry": ["./libs/sentry/src/index.ts"]
     },
     "types": ["vitest/globals"]
   },
