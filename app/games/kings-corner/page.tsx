@@ -19,7 +19,7 @@ function ClearedGridBanner({ gameState, selected }: { gameState: GameState; sele
   return (
     <div className="text-green-400 font-bold mt-2">
       <p>
-        Grid full — {cardsRemaining} card{cardsRemaining === 1 ? "" : "s"} remaining · Deck:{" "}
+        {cardsRemaining} card{cardsRemaining === 1 ? "" : "s"} remaining · Deck:{" "}
         {gameState.deck.length}. Discard pairs summing to 10 (10s clear alone).
       </p>
       {selectedCard && selectedCard.rank >= 1 && selectedCard.rank <= 9 ? (
