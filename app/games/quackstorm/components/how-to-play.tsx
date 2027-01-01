@@ -16,7 +16,7 @@ export default function HowToPlay() {
         type="button"
         aria-label="How to play"
         aria-expanded={open}
-        aria-haspopup="true"
+        aria-haspopup="dialog"
         onClick={() => setOpen((v) => !v)}
         className="h-9 w-9 shrink-0 rounded-full border border-zinc-700 bg-zinc-800 text-base font-bold text-white hover:bg-zinc-700"
       >

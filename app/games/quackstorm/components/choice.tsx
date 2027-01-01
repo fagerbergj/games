@@ -23,7 +23,7 @@ function choiceColor(op: GateOp): string {
 function choiceCue(op: GateOp): string {
   switch (op.kind) {
     case "sub": return `Costs ${op.value} · angry ducks`;
-    case "div": return "Halves your flock";
+    case "div": return op.value === 2 ? "Halves your flock" : `Divides by ${op.value}`;
     case "add": return `+${op.value} ducklings`;
     case "mul":
       if (op.value === 2) return "Double your flock";

@@ -35,7 +35,8 @@ export default function River({ canvasRef, onPointerDown, onPointerMove, onPoint
         // clipped off the bottom on short desktop windows (1280x800 et al).
         // The 160px reserve covers the header, the slim 44px HUD bar above
         // the canvas, and page padding.
-        width: "min(100%, calc((100vh - 160px) * 0.6), calc((100dvh - 160px) * 0.6))", 
+        width: "min(100%, calc((100vh - 160px) * 0.6), calc((100dvh - 160px) * 0.6))",
+
 
       }}
     />
