@@ -1,6 +1,6 @@
 import {
   applyOp, BIG_MAMA_POP, BIG_MAMA_DAMAGE, COLLIDE, createLevel, chooseGate, DUCK_SPEED, FIRE_COOLDOWN,
-  GOOSE_STAGGER, LEVELS, mysteryOp, MYSTERY_POOL, opLabel, setAim, setHolding, step, starsFor, WORLD,
+  gooseThreat, GOOSE_STAGGER, LEVELS, mysteryOp, MYSTERY_POOL, opLabel, setAim, setHolding, step, starsFor, WORLD,
   type Duckling, type Gate, type Goose, type GateOp, type QuackstormState,
 } from "..";
 
@@ -757,5 +757,107 @@ describe("opener and controls", () => {
     expect(starsFor(1600, t)).toBe(2); // exactly at the 2-star line
     expect(starsFor(1601, t)).toBe(1); // a slow win is still a win
     expect(starsFor(99999, t)).toBe(1);
+  });
+});
+
+describe("gooseThreat", () => {
+  test("no geese: status none, no distances, next wave counted from stepCount", () => {
+    const s = playing({ geese: [] });
+    const t = gooseThreat(s);
+    expect(t.status).toBe("none");
+    expect(t.nearestY).toBeNull();
+    expect(t.distanceToCannon).toBeNull();
+    expect(t.stepsToCannon).toBeNull();
+    expect(t.nextWaveInSteps).toBe(s.nextWaveAt - s.stepCount);
+  });
+
+  test("nearest goose is the deepest, including off-canvas wave members", () => {
+    const s = playing({
+      geese: [
+        { id: 1, x: 50, y: -9 },
+        { id: 2, x: 50, y: 12 },
+        { id: 3, x: 50, y: -30 },
+      ],
+    });
+    const t = gooseThreat(s);
+    expect(t.nearestY).toBe(12);
+    expect(t.distanceToCannon).toBe(WORLD.cannonY - 12);
+    expect(t.stepsToCannon).toBe(Math.ceil((WORLD.cannonY - 12) / 0.35));
+    expect(t.status).toBe("approaching");
+  });
+
+  test("stepsToCannon for a goose at y = 72 is 63", () => {
+    const t = gooseThreat(playing({ geese: [{ id: 1, x: 50, y: 72 }] }));
+    expect(t.distanceToCannon).toBe(22);
+    expect(t.stepsToCannon).toBe(63);
+  });
+
+  test.each([
+    [39.9, "approaching"],
+    [40, "closing"],
+    [79.9, "closing"],
+    [80, "danger"],
+  ] as const)("y = %s is %s", (y, status) => {
+    expect(gooseThreat(playing({ geese: [{ id: 1, x: 50, y }] })).status).toBe(status);
+  });
+
+  test("nextWaveInSteps is null once a non-endless level's maxWaves are spent", () => {
+    const spent = { ...playing({ geese: [] }), waveNumber: 14, maxWaves: 14, endlessEvery: 0 };
+    expect(gooseThreat(spent).nextWaveInSteps).toBeNull();
+    const endless = { ...playing({ geese: [] }), waveNumber: 30, maxWaves: 14, endlessEvery: 3 };
+    expect(gooseThreat(endless).nextWaveInSteps).toBe(endless.nextWaveAt - endless.stepCount);
+  });
+});
+
+describe("hold-firing parity", () => {
+  // No gates (no fan-out) and no waves: launches are counted exactly via nextId.
+  const isolated = () => ({ ...playing({ gates: [], keepHp: 100000 }), nextWaveAt: 100000 });
+
+  const run = (s: QuackstormState, steps: number) => {
+    let cur = s;
+    for (let i = 0; i < steps; i++) cur = step(cur);
+    return cur;
+  };
+
+  test("a 720-step continuous hold launches exactly one duckling per FIRE_COOLDOWN", () => {
+    const start = setHolding(isolated(), true);
+    const out = run(start, 720);
+    expect(out.nextId - start.nextId).toBe(24); // launches at steps 0, 30, …, 690
+  });
+
+  test("segmented holds never out-launch a continuous hold over the same elapsed steps", () => {
+    const continuousStart = setHolding(isolated(), true);
+    const continuous = run(continuousStart, 510);
+    const continuousLaunches = continuous.nextId - continuousStart.nextId;
+
+    const start = isolated();
+    let s = start;
+    for (let segment = 0; segment < 3; segment++) {
+      s = run(setHolding(s, true), 150);
+      if (segment < 2) s = run(setHolding(s, false), 30);
+    }
+    expect(s.nextId - start.nextId).toBeLessThanOrEqual(continuousLaunches);
+    expect(s.nextId - start.nextId).toBeLessThanOrEqual(Math.ceil(510 / FIRE_COOLDOWN));
+  });
+
+  test("releasing and re-pressing during the cooldown never fires early", () => {
+    let s = setHolding(isolated(), true);
+    s = step(s);
+    expect(s.ducklings).toHaveLength(1);
+    expect(s.fireCooldown).toBeGreaterThan(0);
+    s = step(setHolding(s, false));
+    s = step(setHolding(s, true));
+    expect(s.ducklings).toHaveLength(1); // still cooling down: no second launch
+  });
+
+  test("holding through a full bread meter fires one Big Mama, then normal shots resume", () => {
+    const start = setHolding(
+      { ...chooseGate({ ...createLevel(1, 3), bread: 100 }, 0), gates: [], keepHp: 100000 },
+      true,
+    );
+    const out = run(start, 61); // launches at steps 0, 30, 60
+    expect(out.ducklings.filter((d) => d.big)).toHaveLength(1);
+    expect(out.ducklings.filter((d) => !d.big)).toHaveLength(2);
+    expect(out.bread).toBe(0);
   });
 });
