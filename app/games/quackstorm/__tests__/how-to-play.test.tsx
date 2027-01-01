@@ -16,6 +16,16 @@ test("the ? button opens the rules popover with short bullets", () => {
   expect(screen.getByText(/Fill the bread meter for a Big Mama/)).toBeInTheDocument();
 });
 
+test("the popover is anchored to the header and viewport-constrained", () => {
+  render(<HowToPlay />);
+  fireEvent.click(screen.getByRole("button", { name: "How to play" }));
+  const panel = screen.getByRole("dialog", { name: "How to play" });
+  expect(panel.className).toContain("right-0");
+  expect(panel.className).toContain("w-[min(320px,calc(100vw-2rem))]");
+  expect(panel.className).toContain("max-h-[calc(100dvh-2rem)]");
+  expect(panel.className).toContain("overflow-y-auto");
+});
+
 test("the popover closes on Escape", () => {
   render(<HowToPlay />);
   fireEvent.click(screen.getByRole("button", { name: "How to play" }));

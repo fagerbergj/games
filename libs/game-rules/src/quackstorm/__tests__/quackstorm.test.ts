@@ -1,6 +1,6 @@
 import {
   applyOp, BIG_MAMA_POP, BIG_MAMA_DAMAGE, COLLIDE, createLevel, chooseGate, DUCK_SPEED, FIRE_COOLDOWN,
-  gooseThreat, GOOSE_STAGGER, LEVELS, mysteryOp, MYSTERY_POOL, opLabel, setAim, setHolding, step, starsFor, WORLD,
+  gooseThreat, GOOSE_SPEED, GOOSE_STAGGER, LEVELS, mysteryOp, MYSTERY_POOL, opLabel, setAim, setHolding, step, starsFor, WORLD,
   type Duckling, type Gate, type Goose, type GateOp, type QuackstormState,
 } from "..";
 
@@ -670,6 +670,31 @@ describe("goose waves", () => {
     expect(ys.length).toBeGreaterThanOrEqual(2);
     // L-5 uses a custom 42 stagger (the default is GOOSE_STAGGER = 21).
     expect(ys[0] - ys[1]).toBeCloseTo(-(LEVELS[4].goose.stagger ?? GOOSE_STAGGER), 5);
+  });
+
+  test("Levels 2 and 3 delay their first wave beyond the wave interval", () => {
+    expect(createLevel(2, 42).nextWaveAt).toBe(240);
+    expect(createLevel(3, 42).nextWaveAt).toBe(360);
+    expect(LEVELS[1].goose.firstWaveAt).toBeGreaterThan(LEVELS[1].goose.waveInterval);
+    expect(LEVELS[2].goose.firstWaveAt).toBeGreaterThan(LEVELS[2].goose.waveInterval);
+    // L1 stays the latest first wave of all levels.
+    expect(LEVELS[0].goose.firstWaveAt!).toBeGreaterThan(LEVELS[2].goose.firstWaveAt!);
+  });
+
+  test("Level 3's first goose spawns at step 360 with the full travel to the cannon", () => {
+    // Holding fire from the centre from the opener: no goose may appear before
+    // the lead-in elapses, and the first goose must still have the full
+    // spawn-to-cannon travel (not a shortened one) when it does.
+    let s = setHolding(chooseGate(createLevel(3, 42), 0), true);
+    for (let i = 0; i < 360; i++) s = step(s);
+    expect(s.phase).toBe("playing");
+    expect(s.stepCount).toBe(360);
+    expect(s.geese).toHaveLength(0);
+    s = step(s);
+    expect(s.geese).toHaveLength(1);
+    const threat = gooseThreat(s);
+    expect(threat.nearestY).toBe(WORLD.keepY + 6);
+    expect(threat.stepsToCannon).toBe(Math.ceil((WORLD.cannonY - (WORLD.keepY + 6)) / GOOSE_SPEED));
   });
 
   test("level 1's geese march the central lane a stationary aim can reach", () => {

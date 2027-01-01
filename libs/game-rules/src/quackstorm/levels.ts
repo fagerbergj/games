@@ -68,7 +68,7 @@ const div = (value: number): GateOp => ({ kind: "div", value });
 /**
  * Level progression and tuning invariants (verified by the bot suite in `quackstorm.test.ts`):
  * - Openers stay small (×3–×4 vs −3–−6); subtractive survivors keep − clears within 1.5× of ×.
- * - First gate is static on L1 and narrows/drifts on L2–L5; L1 delays its first wave (600 steps).
+ * - First gate is static on L1 and narrows/drifts on L2–L5; first waves are delayed (L1 600, L3 360, L2 240 steps) so a player can build a duck stream before the first goose arrives.
  * - Goose lanes widen L1 (46–54, reachable from center) → L2 (44–56) → L3–L5; multi-goose waves stagger.
  * - L1–L2 end after `maxWaves`; L3–L5 run endless growing waves so ignoring gates loses to the flood.
  * - Tolls re-arm on `TOLL_REARM_STEPS`, mystery eggs omit tolls, and stars score kill-line / early-pop time.
@@ -105,14 +105,16 @@ export const LEVELS: LevelConfig[] = [
       { x: 65, y: 44, span: 15, drift: -0.14, op: mul(2) },
       { x: 45, y: 26, span: 15, drift: 0.14, op: div(2) },
     ],
-    // Lane just wider than L1's 46–54: a player who never moves the aim
+    // firstWaveAt 240 (vs the 140-step interval) gives a first goose a fair
+    // lead-in to read the widened lane and build a duck stream; the steady
+    // 140-step interval is unchanged. Lane just wider than L1's 46–54: a player who never moves the aim
     // (x = 50) starts missing the edge geese, so level two is the first level
     // that needs some aiming — holding at the centre can win, but is no
     // longer guaranteed (measured 13/20 with × and 3/20 with −; the adjacent
     // levels keep the passive ramp free of 20→0 cliffs). Upper gates are ×
     // and ÷ only: ratio gates scale both opener streams the same, so the −
     // pick stays a small constant cost instead of a toll stack.
-    goose: { waveSize: 1, waveInterval: 140, maxWaves: 18, x0: 44, x1: 56 },
+    goose: { waveSize: 1, waveInterval: 140, maxWaves: 18, firstWaveAt: 240, x0: 44, x1: 56 },
   },
   {
     id: 3,
@@ -130,12 +132,15 @@ export const LEVELS: LevelConfig[] = [
       { x: 45, y: 38, span: 15, drift: 0.16, op: div(2) },
       { x: 55, y: 24, span: 15, drift: -0.16, op: mul(2) },
     ],
+    // firstWaveAt 360 (vs the 120-step interval): at 120 the first goose
+    // arrived before a player could read its 40–60 lane and build a stream
+    // through the opener. The steady 120-step interval is unchanged.
     // Endless from the first missed wave (wave 24): every 3rd wave after that
     // brings one more goose. The gate-aiming bots kill the Keep around waves
     // 10–21 and never see the growth; a player who ignores the gates long
     // enough does — the late waves overlap into a stream the lone cannon
     // cannot pop fast enough.
-    goose: { waveSize: 1, waveInterval: 120, maxWaves: 24, x0: 40, x1: 60, endless: { every: 3 } },
+    goose: { waveSize: 1, waveInterval: 120, maxWaves: 24, firstWaveAt: 360, x0: 40, x1: 60, endless: { every: 3 } },
   },
   {
     id: 4,

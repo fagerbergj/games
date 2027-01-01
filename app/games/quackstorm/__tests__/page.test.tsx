@@ -43,8 +43,10 @@ test("the page opens in the fake-ad choice: narrator, both gates, the controls h
   expect(screen.getByText("Drag to aim · hold to fire")).toBeInTheDocument();
 });
 
-test("the slim HUD above the canvas shows bread, flock, and goose alert only", async () => {
+test("the slim HUD above the canvas shows a visible Bread label, flock, and goose alert only", async () => {
   render(<QuackstormPage />);
+  // Visible label (distinct from the sr-only numeric count below).
+  expect(screen.getByText("Bread")).toBeInTheDocument();
   expect(screen.getByText(/Bread 0 of 100/)).toBeInTheDocument();
   expect(screen.getByText("×0")).toBeInTheDocument();
   expect(screen.getByText("No geese")).toBeInTheDocument();
@@ -101,6 +103,16 @@ test("the loss card states the goose reached the cannon", () => {
   );
   expect(container.textContent).toContain("A goose reached the cannon.");
   expect(container.textContent).toContain("Pop geese before they cross the danger line.");
+});
+
+test("the header stays on one line and the page chrome never selects text on drag", () => {
+  const { container } = render(<QuackstormPage />);
+  expect(screen.getByRole("heading", { name: /Quackstorm/ }).classList).toContain("whitespace-nowrap");
+  expect(screen.getByRole("heading", { name: /Quackstorm/ }).classList).toContain("shrink-0");
+  expect(screen.getByText("Level 1 / 5").classList).toContain("whitespace-nowrap");
+  expect(screen.getByText("Level 1 / 5").classList).toContain("shrink-0");
+  expect((container.firstChild as HTMLElement).classList).toContain("select-none");
+  expect(screen.getByLabelText("Game status").classList).toContain("select-none");
 });
 
 test("the canvas, choice overlay, and end card never select text on drag", () => {
