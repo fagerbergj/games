@@ -12,7 +12,6 @@ import CardPlacementHint from "./components/placement-hint";
 import { GameOverDialog, WonDialog } from "./components/end-dialogs";
 import { getCardSymbol } from "./lib/deck";
 import { findPairsAddingTo10 } from "./lib/validation";
-import type { GameState } from "./lib/types";
 
 function ClearedGridBanner({ gameState, selected }: { gameState: GameState; selected: { row: number; col: number } | null }) {
   const cardsRemaining = gameState.grid.flat().filter(Boolean).length;
