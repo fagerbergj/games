@@ -69,6 +69,13 @@ describe("placement", () => {
     expect(placeFleet(game, 0, ROWS.slice(1))).toMatch(/exactly one of each/);
     expect(game.boards[0]).toEqual({ fleet: [], ready: false, shots: [] });
   });
+
+  test("an overlapping fleet is rejected and leaves the state untouched", () => {
+    const game = createGame();
+    const overlapped: Placement[] = [...ROWS.slice(0, 4), { ship: "destroyer", row: 3, col: 1, vertical: true }];
+    expect(placeFleet(game, 0, overlapped)).toBe("destroyer overlaps another ship");
+    expect(game.boards[0]).toEqual({ fleet: [], ready: false, shots: [] });
+  });
 });
 
 describe("firing", () => {

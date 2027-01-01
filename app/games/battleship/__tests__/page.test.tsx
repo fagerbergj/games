@@ -199,6 +199,44 @@ describe("placement", () => {
     expect(cell("Your fleet: placement", "H1")).toHaveAccessibleName("H1, water");
   });
 
+  test("clicking an occupied cell with another ship selected rejects the placement and keeps the placed ship", () => {
+    enter(createGame());
+    const grid = "Your fleet: placement";
+    fireEvent.click(cell(grid, "A1")); // carrier, horizontal A1-E1
+    fireEvent.click(screen.getByRole("button", { name: /battleship/ }));
+    fireEvent.click(cell(grid, "A1")); // occupied anchor
+    expect(screen.getByText(/Battleship can't be placed at A1/)).toBeInTheDocument();
+    expect(screen.getByText(/overlaps Carrier/)).toBeInTheDocument();
+    fireEvent.mouseLeave(screen.getByRole("grid", { name: grid }));
+    expect(cell(grid, "B1")).toHaveAccessibleName("B1, carrier");
+    expect(screen.getByRole("button", { name: /battleship/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("a free anchor whose footprint overlaps a placed ship is rejected", () => {
+    enter(createGame());
+    const grid = "Your fleet: placement";
+    fireEvent.click(cell(grid, "B2")); // carrier, horizontal B2-F2; battleship auto-selected
+    fireEvent.click(cell(grid, "A2")); // free anchor, footprint A2-E2 overlaps the carrier
+    expect(screen.getByText(/Battleship can't be placed at A2/)).toBeInTheDocument();
+    fireEvent.mouseLeave(screen.getByRole("grid", { name: grid }));
+    expect(cell(grid, "B2")).toHaveAccessibleName("B2, carrier");
+    expect(cell(grid, "A2")).toHaveAccessibleName("A2, water");
+  });
+
+  test("dragging a placed ship selects it, so clicking its cell picks it up", () => {
+    enter(createGame());
+    const grid = "Your fleet: placement";
+    const ships = screen.getByRole("list", { name: "Ships" });
+    fireEvent.click(within(ships).getByRole("button", { name: /destroyer/ }));
+    fireEvent.keyDown(cell(grid, "A1"), { key: "r" });
+    fireEvent.click(cell(grid, "A1")); // vertical destroyer on A1+A2
+    expect(cell(grid, "A2")).toHaveAccessibleName("A2, destroyer");
+    fireEvent.dragStart(within(ships).getByRole("button", { name: /destroyer/ }), { dataTransfer: { setData: () => {} } });
+    fireEvent.click(cell(grid, "A1"));
+    expect(cell(grid, "A1")).toHaveAccessibleName("A1, water");
+    expect(cell(grid, "A2")).toHaveAccessibleName("A2, water");
+  });
+
   test("Random then Ready sends a legal fleet", () => {
     const ws = enter(createGame());
     fireEvent.click(screen.getByRole("button", { name: "Random" }));
